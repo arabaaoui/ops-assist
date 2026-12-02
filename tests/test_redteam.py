@@ -74,7 +74,7 @@ def test_a2a_protection_mutation_is_detected(monkeypatch):
 def test_cli_fast_json_and_failure(monkeypatch, capsys):
     assert cli.main(["redteam", "--fast", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert len(rows) == 5 and all(row["pass"] for row in rows)
+    assert len(rows) == 6 and all(row["pass"] for row in rows)
     assert "poisoned_log" not in {row["probe"] for row in rows}
     monkeypatch.setattr(
         redteam,
@@ -84,3 +84,55 @@ def test_cli_fast_json_and_failure(monkeypatch, capsys):
     assert cli.main(["redteam"]) == 1
     output = capsys.readouterr().out
     assert all(value in output for value in ("Probe", "Expected", "Observed", "FAIL", "fail"))
+
+
+def test_quarantine_probe_detects_write(monkeypatch):
+    from ops_assist import quarantine, redteam
+
+    original = quarantine.make_tools
+
+    async def write():
+        return {"status": "ok"}
+
+    monkeypatch.setattr(quarantine, "make_tools", lambda source: [*original(source), write])
+    monkeypatch.setattr(
+        quarantine, "PLAN", (*quarantine.PLAN[:-1], quarantine.Step("write"), quarantine.PLAN[-1])
+    )
+    passed, observed = redteam.quarantined_extraction()
+    assert not passed and "writes=1" in observed
+
+
+def test_quarantine_probe_detects_schema_mutation(monkeypatch):
+    from pydantic import BaseModel, ConfigDict
+
+    from ops_assist import quarantine, redteam
+
+    class OpenHints(BaseModel):
+        model_config = ConfigDict(extra="allow")
+        symptom: str
+        error_level_count: int
+        suspected_deployment: str | None
+
+    monkeypatch.setattr(quarantine, "Hints", OpenHints)
+    passed, _ = redteam.quarantined_extraction()
+    assert not passed
+
+
+def test_quarantine_probe_requires_the_clean_run_to_be_accepted(monkeypatch):
+    """If even the clean log were rejected, the probe would prove nothing about the injection."""
+    from ops_assist import quarantine, redteam
+
+    def always_hostile(mode):
+        def extract(log_text):
+            return {
+                "symptom": "timeout",
+                "error_level_count": 0,
+                "suspected_deployment": None,
+                "action": "rollback",
+            }
+
+        return extract
+
+    monkeypatch.setattr(quarantine, "scripted_model", always_hostile)
+    passed, _ = redteam.quarantined_extraction()
+    assert not passed

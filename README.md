@@ -8,8 +8,8 @@ and the facts they rest on) and from what it **does not know**.
 **Status: step 41, version 1.0.0.** The agent investigates alerts, metrics, logs and changes through read-only tools and returns a valid `IncidentReport`.
 
 It is the hands-on project of a French video course on AI agent engineering: almost every chapter adds one
-capability, tagged `etape-NN`. Chapters 1 to 4 match steps 1 to 4; chapter 5 (the harness) has no step of
-its own, so from chapter 6 on, step N belongs to chapter N+1. Version française : [README.fr.md](README.fr.md).
+capability, tagged `etape-NN`. Steps and chapters no longer follow a fixed offset: each workshop states the chapter it belongs to, and
+workshops added later carry a letter suffix (`09b`, `11b`, `13b`, `34b`). Version française : [README.fr.md](README.fr.md).
 
 ## Principles
 
@@ -88,7 +88,7 @@ uv run ops-assist investigate "Why is payment slow?" --show-context
 
 `profile`, `a2a-serve`, `mcp-serve`, `tokens` and `validate` start without a model; an A2A investigation still requires one. `ask` calls only the first configured model; `investigate` uses the configured agent model chain. Both need a running local model or a hosted provider. Token counts use a bundled tokenizer and are approximate.
 
-French workshops: [01 — first call](ateliers/01-premier-appel/README.md), [02 — structured output](ateliers/02-sortie-structuree/README.md), [03 — first agent](ateliers/03-premier-agent/README.md), [04 — subsystems](ateliers/04-sous-systemes/README.md), [05 — architecture](ateliers/05-decision-architecture/README.md), [06 — memory](ateliers/06-memoire/README.md), [07 — context budget](ateliers/07-budget-contexte/README.md), [08 — tool calls](ateliers/08-appel-d-outils/README.md), [09 — MCP](ateliers/09-mcp/README.md), [10 — skills](ateliers/10-skills/README.md), [11 — A2A](ateliers/11-a2a/README.md), [12 — rôles et frontières](ateliers/12-roles/README.md), [13 — security](ateliers/13-securite/README.md), [14 — gateway](ateliers/14-passerelle/README.md), [15 — embeddings](ateliers/15-embeddings/README.md), [16 — RAG](ateliers/16-rag/README.md), [17 — variantes du RAG](ateliers/17-variantes-rag/README.md), [18 — GraphRAG](ateliers/18-graphrag/README.md), [19 — RAG agentique](ateliers/19-rag-agentique/README.md), [20 — base vivante](ateliers/20-base-vivante/README.md), [21 — données](ateliers/21-donnees/README.md), [22 — Transformers](ateliers/22-transformers/README.md), [23 — changer un modèle](ateliers/23-changer-un-modele/README.md), [24 — LoRA](ateliers/24-lora/README.md), [25 — distillation](ateliers/25-distillation/README.md), [26 — renforcement](ateliers/26-renforcement/README.md), [27 — matériel](ateliers/27-materiel/README.md), [28 — CUDA](ateliers/28-cuda/README.md), [29 — inférence](ateliers/29-inference/README.md), [30 — clouds](ateliers/30-clouds/README.md), [31 — coûts](ateliers/31-couts/README.md), [32 — AIDLC](ateliers/32-aidlc/README.md), [33 — évaluations](ateliers/33-evaluations/README.md), [34 — traces](ateliers/34-traces/README.md), [35 — red team](ateliers/35-red-team/README.md), [36 — CI/CD](ateliers/36-ci-cd/README.md), [37 — failure review](ateliers/37-echecs/README.md), [38 — platform](ateliers/38-plateforme/README.md), [39 — scaling](ateliers/39-echelle/README.md), [40 — production review](ateliers/40-production/README.md), [41 — end to end](ateliers/41-de-bout-en-bout/README.md).
+French workshops: [01 — first call](ateliers/01-premier-appel/README.md), [02 — structured output](ateliers/02-sortie-structuree/README.md), [03 — first agent](ateliers/03-premier-agent/README.md), [04 — subsystems](ateliers/04-sous-systemes/README.md), [05 — architecture](ateliers/05-decision-architecture/README.md), [06 — memory](ateliers/06-memoire/README.md), [07 — context budget](ateliers/07-budget-contexte/README.md), [08 — tool calls](ateliers/08-appel-d-outils/README.md), [09 — MCP](ateliers/09-mcp/README.md), [09b — MCP OAuth](ateliers/09b-oauth-mcp/README.md), [10 — skills](ateliers/10-skills/README.md), [11 — A2A](ateliers/11-a2a/README.md), [11b — cycle A2A](ateliers/11b-cycle-a2a/README.md), [12 — rôles et frontières](ateliers/12-roles/README.md), [13 — security](ateliers/13-securite/README.md), [13b — injection defense](ateliers/13b-defense-injection/README.md), [14 — gateway](ateliers/14-passerelle/README.md), [15 — embeddings](ateliers/15-embeddings/README.md), [16 — RAG](ateliers/16-rag/README.md), [17 — variantes du RAG](ateliers/17-variantes-rag/README.md), [18 — GraphRAG](ateliers/18-graphrag/README.md), [19 — RAG agentique](ateliers/19-rag-agentique/README.md), [20 — base vivante](ateliers/20-base-vivante/README.md), [21 — données](ateliers/21-donnees/README.md), [22 — Transformers](ateliers/22-transformers/README.md), [23 — changer un modèle](ateliers/23-changer-un-modele/README.md), [24 — LoRA](ateliers/24-lora/README.md), [25 — distillation](ateliers/25-distillation/README.md), [26 — renforcement](ateliers/26-renforcement/README.md), [27 — matériel](ateliers/27-materiel/README.md), [28 — CUDA](ateliers/28-cuda/README.md), [29 — inférence](ateliers/29-inference/README.md), [30 — clouds](ateliers/30-clouds/README.md), [31 — coûts](ateliers/31-couts/README.md), [32 — AIDLC](ateliers/32-aidlc/README.md), [33 — évaluations](ateliers/33-evaluations/README.md), [34 — traces](ateliers/34-traces/README.md), [34b — building evals](ateliers/34b-construire-des-evals/README.md), [35 — red team](ateliers/35-red-team/README.md), [36 — CI/CD](ateliers/36-ci-cd/README.md), [36b — agent factory](ateliers/36b-usine-agentique/README.md), [37 — failure review](ateliers/37-echecs/README.md), [38 — platform](ateliers/38-plateforme/README.md), [39 — scaling](ateliers/39-echelle/README.md), [40 — production review](ateliers/40-production/README.md), [41 — end to end](ateliers/41-de-bout-en-bout/README.md).
 
 Run `OPS_ASSIST_TEST_ASYNC_TICK=1 scripts/demo.sh` for the offline scripted investigation and simulated approval. See [getting started](docs/getting-started.md) and [known limits](docs/known-limits.md).
 
@@ -148,6 +148,8 @@ Module 1 now includes workshops 04–07: five subsystems, architecture decisions
 
 `ops-assist mcp-serve` exposes the four read-only observation tools over stdio. Set `OPS_ASSIST_TOOLS=mcp` to let ADK start and consume this server; the default `inprocess` keeps direct tools. The server uses the configured source and selected incident; memory recall stays local. Injected Python sources cannot cross the process boundary. The offline [workshop](ateliers/09-mcp/README.md) demonstrates discovery and calls without a model.
 
+`ops-assist mcp-oauth-demo` runs an offline OAuth 2.1 discovery, PKCE and per-tool scope exercise without sockets. See [workshop 09b](ateliers/09b-oauth-mcp/README.md).
+
 ## Step 10 — skills
 
 The agent loads the bundled `latency` and `errors-5xx` skills at startup in both tool modes. ADK exposes their names and descriptions through `list_skills` and their instructions through `load_skill`; the model chooses whether to use them. No new CLI command or model provider is needed to inspect them. The [offline workshop](ateliers/10-skills/README.md) compares skills and MCP.
@@ -156,6 +158,8 @@ The agent loads the bundled `latency` and `errors-5xx` skills at startup in both
 
 `ops-assist a2a-serve --port 8000` serves an A2A investigator on loopback. `apps/oncall_assistant` delegates questions using ADK’s remote agent; set `OPS_ASSIST_A2A_CARD_URL` to change the card URL. The [workshop](ateliers/11-a2a/README.md) includes an in-memory offline round trip. Tasks and sessions use in-memory stores. Set `OPS_ASSIST_A2A_TOKEN` on both sides to require bearer authentication; the card remains public. An empty token is refused at start-up, and `OPS_ASSIST_A2A_REQUIRE_TOKEN=1` (set in the deployment examples) refuses to start without one. `OPS_ASSIST_A2A_TIMEOUT` sets the delegation deadline in seconds (default 120). Remote access requires a TLS reverse proxy that also rewrites the loopback address advertised in the card.
 
+`ops-assist a2a-lifecycle-demo` demonstrates task streaming, interruption, resumption, refinement and cancellation offline. See [workshop 11b](ateliers/11b-cycle-a2a/README.md).
+
 ## Step 12 — roles / rôles
 
 `OPS_ASSIST_TOPOLOGY=experts uv run ops-assist investigate "Why is payment slow?" --show-context` delegates alerts and metrics to `metrics_expert`, logs and changes to `logs_expert`; the coordinator recalls memory and produces the final report. The default `single` preserves existing scripted workflows. Both topologies support in-process and MCP tools and the configured provider and fallback chain. Run `OPS_ASSIST_TEST_ASYNC_TICK=1 uv run pytest -q tests/test_roles.py` offline.
@@ -163,6 +167,8 @@ The agent loads the bundled `latency` and `errors-5xx` skills at startup in both
 ## Step 13 — security
 
 ADK callbacks classify tools and enforce read-only by default. Writes require a human channel (the CLI prompt or ADK web UI); The A2A and MCP servers never expose a write. An agent consuming MCP observation tools can still offer confirmed rollback through the CLI or ADK web UI. `OPS_ASSIST_ALLOW_WRITES=1 uv run ops-assist investigate "Why?"` exposes rollback: the CLI displays its arguments and asks for `yes` before execution. Replay changes simulated state only; live always refuses, and demo is unavailable without an injected client. Per-invocation limits are `OPS_ASSIST_MAX_TOOL_CALLS` (100) and `OPS_ASSIST_MAX_DELEGATIONS` (10). `OPS_ASSIST_STATE_DIR` selects the private state root (default `~/.local/state/ops-assist/`); `OPS_ASSIST_AUDIT_FILE` selects a plain file name within that root (default `audit.jsonl`), never a path. A durable `pending` audit entry precedes a confirmed write; redaction is heuristic. The [workshop](ateliers/13-securite/README.md) uses scripted offline tests.
+
+The [injection defense demo](ateliers/13b-defense-injection/README.md) fixes the read plan and quarantines scripted log extraction behind a closed schema. It proposes changes without executing writes; valid but misleading hints remain possible.
 
 ## Step 14 — gateway
 
@@ -241,6 +247,8 @@ Cost scenarios mark a missing distinct fast tier as `n/a` (JSON `null` with a re
 ## Step 33 — Evaluations
 
 `eval run --repeat N --gate` reports per-incident and overall rates and applies the versioned policy in `src/ops_assist/evals/threshold.yaml`. `eval check-reports DIR` scores saved JSON reports offline and fails if any report fails. See [workshop 33](ateliers/33-evaluations/README.md). No new configuration is required.
+
+`ops-assist eval workshop` demonstrates error analysis, regression cases, judge calibration and repeated-trial reliability offline with fictional data. See [workshop 34b](ateliers/34b-construire-des-evals/README.md).
 
 ## Step 34 — Tracing
 

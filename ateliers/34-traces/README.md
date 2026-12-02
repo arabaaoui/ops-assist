@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez suivre une enquête depuis sa racine jusqu'aux appels de modèle et d'outils.
-Le chapitre 35 du cours présente les traces distribuées.
+Le chapitre 51 du cours présente les traces distribuées.
 Cet atelier utilise uniquement des incidents fictifs.
 
 ## Notions rappelées

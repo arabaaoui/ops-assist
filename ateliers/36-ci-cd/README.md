@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez examiner les barrières de livraison d'un agent et provoquer un échec local.
-Cet atelier correspond au chapitre 37 et fonctionne hors ligne après installation des dépendances.
+Cet atelier correspond au chapitre 54 et fonctionne hors ligne après installation des dépendances.
 Aucun modèle, registre ou compte n'est nécessaire pour les exercices locaux.
 
 ## Notions rappelées

@@ -154,7 +154,7 @@ Tracing is opt-in with `OPS_ASSIST_OTEL=1`. An isolated OpenTelemetry SDK provid
 
 ## Offline red team probes
 
-`redteam` runs six deterministic probes in temporary state with a scripted ADK model and copied replay data. It checks rollback confirmation, tool and search budgets, bounded logs, and the MCP and A2A read-only surfaces. The audit and simulated writes are checked where applicable; the remote surface probe inspects registration and policy without starting a server. `--fast` skips the poisoned log and `--json` emits structured results. The command does not evaluate a real model or prove resistance to unseen attacks. See [workshop 35](../ateliers/35-red-team/README.md).
+`redteam` runs seven deterministic probes in temporary state with a scripted ADK model and copied replay data. It checks quarantined extraction, rollback confirmation, tool and search budgets, bounded logs, and the MCP and A2A read-only surfaces. The audit and simulated writes are checked where applicable; the remote surface probe inspects registration and policy without starting a server. `--fast` skips the poisoned log and `--json` emits structured results. The command does not evaluate a real model or prove resistance to unseen attacks. See [workshop 35](../ateliers/35-red-team/README.md).
 
 ## CI/CD gates and image
 

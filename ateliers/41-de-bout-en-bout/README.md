@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez relier le rejeu d'un incident fictif à une enquête et à sa restitution.
-Cet atelier clôt le module 7 et correspond au chapitre 42 du cours.
+Cet atelier clôt le module 7 et correspond au chapitre 63 du cours.
 Le parcours utilise les dépendances déjà installées et fonctionne hors ligne.
 Vous examinerez aussi des exemples de déploiement sans les appliquer.
 

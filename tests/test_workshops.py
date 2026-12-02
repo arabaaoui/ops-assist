@@ -193,7 +193,7 @@ def test_offline_workshop_python_oneliners():
     import sys
 
     commands = []
-    for readme in sorted((ROOT / "ateliers").glob("[0-9][0-9]-*/README.md")):
+    for readme in sorted((ROOT / "ateliers").glob("[0-9][0-9]*-*/README.md")):
         for block in re.findall(r"```(?:bash|sh)\n(.*?)```", readme.read_text(), re.S):
             commands.extend(line for line in block.splitlines() if "uv run python -c " in line)
     assert len(commands) == 3

@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez examiner le registre d'un agent fictif et préparer sa gouvernance.
-Cet atelier correspond au chapitre 40 et fonctionne entièrement hors ligne.
+Cet atelier correspond au chapitre 61 et fonctionne entièrement hors ligne.
 
 ## Notions rappelées
 

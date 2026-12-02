@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez appliquer cinq causes d'échec à votre projet et décider des actions prioritaires.
-Cet atelier correspond au chapitre 38 et peut être réalisé entièrement hors ligne.
+Cet atelier correspond au chapitre 58 et peut être réalisé entièrement hors ligne.
 Utilisez uniquement des données fictives dans vos exemples.
 
 ## Notions rappelées

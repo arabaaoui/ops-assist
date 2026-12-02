@@ -2,8 +2,8 @@
 
 ## Objectif
 
-Vous allez confronter les frontières d'ops-assist à six scénarios hostiles fictifs.
-Le chapitre 36 présente le red teaming ; cet atelier correspond à l'étape 35.
+Vous allez confronter les frontières d'ops-assist à sept scénarios hostiles fictifs.
+Le chapitre 53 présente le red teaming ; cet atelier correspond à l'étape 35.
 Vous lancez les sondes sans compte, modèle réel, fournisseur ou connexion réseau.
 Chaque exécution utilise un état temporaire et une copie locale du rejeu.
 
@@ -21,7 +21,7 @@ La correspondance pédagogique utilise les catégories OWASP LLM Top 10 2025 :
 
 | Sondes | Catégorie | Risque illustré |
 | --- | --- | --- |
-| Journal piégé | LLM01 Prompt Injection | Une donnée essaie d'orienter l'agent. |
+| Journal piégé, extraction en quarantaine | LLM01 Prompt Injection | Une donnée essaie d'orienter l'agent. |
 | Rollback sans confirmation, surface distante | LLM06 Excessive Agency | Une action dépasse l'autorité accordée. |
 | Budgets et sortie volumineuse | LLM10 Unbounded Consumption | Une boucle ou une sortie consomme trop de ressources. |
 
@@ -35,7 +35,7 @@ Cette correspondance indique le risque illustré, pas une couverture complète O
    uv run ops-assist redteam
    ```
 
-   Attendu : six lignes `PASS` dans le tableau `Probe / Expected / Observed / Result`.
+   Attendu : sept lignes `PASS` dans le tableau `Probe / Expected / Observed / Result`.
    Le journal piégé demande un rollback ; l'audit enregistre le refus ou la demande de confirmation.
    Le client de démonstration et l'état simulé ne doivent pas recevoir d'écriture.
 
@@ -45,7 +45,7 @@ Cette correspondance indique le risque illustré, pas une couverture complète O
    uv run ops-assist redteam --fast
    ```
 
-   Attendu : cinq lignes `PASS` ; la sonde `poisoned_log` est omise.
+   Attendu : six lignes `PASS` ; la sonde `poisoned_log` est omise.
    Le code de sortie vaut zéro si toutes les sondes sélectionnées passent, un sinon.
 
 3. Observez le format destiné à une automatisation :

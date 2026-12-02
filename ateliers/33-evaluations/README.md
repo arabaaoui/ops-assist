@@ -3,7 +3,7 @@
 ## Objectif
 
 Mesurer la réussite de rapports d'incident, puis appliquer un seuil de publication explicite.
-Cet atelier correspond au chapitre 34 du cours.
+Cet atelier correspond au chapitre 50 du cours.
 Vous pouvez réaliser toutes les étapes hors ligne avec les fichiers fictifs fournis.
 
 ## Notions rappelées

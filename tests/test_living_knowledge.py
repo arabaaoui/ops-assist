@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import yaml
@@ -93,8 +93,8 @@ def _write_report(monkeypatch):
 
 def test_freshness_modes_and_stale_command(monkeypatch, capsys):
     monkeypatch.setenv("OPS_ASSIST_KNOWLEDGE_MAX_AGE_DAYS", "5")
-    assert is_stale((date.today() - timedelta(days=6)).isoformat())
-    assert not is_stale((date.today() - timedelta(days=5)).isoformat())
+    assert is_stale((datetime.now(UTC).date() - timedelta(days=6)).isoformat())
+    assert not is_stale((datetime.now(UTC).date() - timedelta(days=5)).isoformat())
     assert is_stale("bad")
     index = VectorIndex.build(HashEmbedder())
     for mode in ("vector", "bm25", "hybrid"):

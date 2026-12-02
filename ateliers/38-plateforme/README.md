@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez générer un agent et identifier les responsabilités de sa plateforme.
-Cet atelier correspond au chapitre 39 et fonctionne entièrement hors ligne.
+Cet atelier correspond au chapitre 59 et fonctionne entièrement hors ligne.
 Utilisez l'environnement déjà installé et des données fictives.
 
 ## Notions rappelées

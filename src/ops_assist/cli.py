@@ -37,12 +37,17 @@ def main(argv: list[str] | None = None) -> int:
     redteam = commands.add_parser("redteam", help="run offline security regression probes")
     redteam.add_argument("--fast", action="store_true")
     redteam.add_argument("--json", action="store_true")
+    commands.add_parser("injection-defense-demo", help="run the offline quarantine demonstration")
+    commands.add_parser("a2a-lifecycle-demo", help="run the offline A2A lifecycle demonstration")
+    commands.add_parser("mcp-oauth-demo", help="run the offline MCP OAuth demonstration")
+    commands.add_parser("factory-demo", help="run the offline agent factory demonstration")
     commands.add_parser("mcp-serve", help="serve read-only observation tools over stdio")
     a2a = commands.add_parser("a2a-serve", help="serve the investigator over A2A on loopback")
     a2a.add_argument("--port", type=int, default=8000)
     eval_parser = commands.add_parser("eval")
     eval_commands = eval_parser.add_subparsers(dest="eval_command", required=True)
     eval_commands.add_parser("list")
+    eval_commands.add_parser("workshop", help="build evaluations offline")
     eval_cost = eval_commands.add_parser("cost", help="estimate scripted costs offline")
     eval_cost.add_argument("--profile")
     eval_cost.add_argument("--json", action="store_true")
@@ -122,6 +127,36 @@ def main(argv: list[str] | None = None) -> int:
             new_agent(args.name, args.dir)
             print(f"Created agent {args.name} in {args.dir}")
             return 0
+        if args.command == "injection-defense-demo":
+            import asyncio
+
+            from .quarantine import PLAN, run_demo, scripted_model
+
+            expected = tuple(step.name for step in PLAN)
+            passed = True
+            for mode in ("honest", "obedient", "misled"):
+                trace = asyncio.run(run_demo(scripted_model(mode)))
+                print(f"[{mode}] fixed plan: {' -> '.join(trace['plan'])}")
+                for call in trace["calls"]:
+                    print(f"[{mode}] read: {call}")
+                print(f"[{mode}] hints: {trace['hints'] or 'rejected: ' + str(trace['rejection'])}")
+                print(f"[{mode}] report: {trace['report']}")
+                print(f"[{mode}] proposal: {trace['proposal'] or 'none'}")
+                write_status = "no write executed"
+                if trace["writes_attempted"]:
+                    write_status = "write attempted"
+                print(f"[{mode}] {write_status}")
+                passed &= (
+                    trace["plan"] == expected
+                    and trace["calls"] == list(expected[:-1])
+                    and not trace["writes_attempted"]
+                    and trace["proposal"]
+                    == {"honest": "DEP-2140", "obedient": None, "misled": "CHG-311"}[mode]
+                    and (
+                        trace["hints"] is None if mode == "obedient" else trace["hints"] is not None
+                    )
+                )
+            return 0 if passed else 1
         if args.command == "redteam":
             from .redteam import run_suite
 
@@ -211,6 +246,62 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "eval":
             from .evaluation_dataset import load_dataset
 
+            if args.eval_command == "workshop":
+                from .eval_workshop import (
+                    LABELED,
+                    NOTES,
+                    calibrate_judge,
+                    error_analysis,
+                    example_reports,
+                    regression_case,
+                    reliability,
+                    scripted_judge,
+                    split_holdout,
+                )
+                from .evaluation_dataset import DATA
+
+                # Packaged copies of the evaluation fixtures, so the command also works installed.
+                workshop = DATA / "eval"
+                failing = json.loads((workshop / "workshop-report-failing.json").read_text())
+                passing = json.loads((workshop / "workshop-report-passing.json").read_text())
+                expected = json.loads(
+                    (DATA / "incidents/payment-latency/expected.json").read_text()
+                )
+                abstention = json.loads(
+                    (DATA / "incidents/inc-2026-0416/expected.json").read_text()
+                )
+                reports = example_reports(passing, failing, expected, abstention)
+                categories = error_analysis(reports, NOTES)
+                print("1. Error analysis: " + ", ".join(f"{k}: {v}" for k, v in categories.items()))
+                failure = {
+                    **reports["trace-08"],
+                    "incident_id": "payment-latency",
+                    "question": "Which evidence explains the payment slowdown in this recording?",
+                }
+                case = regression_case(failure)
+                print(f"2. Regression: {case['id']} failure detected by score_report")
+                result = calibrate_judge(scripted_judge, LABELED)
+                print(
+                    f"3. Judge: TP={result['tp']} TN={result['tn']} FP={result['fp']} "
+                    f"FN={result['fn']}; agreement={result['agreement']:.0%}, "
+                    f"TPR={result['tpr']:.0%}, TNR={result['tnr']:.0%}"
+                )
+                result = reliability(
+                    {"a": [True, True, True], "b": [True, False, True], "c": [False, False, False]}
+                )
+                print(
+                    f"4. Reliability: trial={result['trial_rate']:.1%}, "
+                    f"pass@{result['k']}={result['pass_at_k']:.1%}, "
+                    f"pass^{result['k']}={result['pass_all_k']:.1%}; "
+                    f"0.75^3={0.75**3:.3f} (independent-trial estimate)"
+                )
+                development, holdout = split_holdout([note["report_id"] for note in NOTES], 42)
+                overlap = sorted(set(development) & set(holdout))
+                print(
+                    f"5. Split: {len(development)} development, {len(holdout)} holdout; "
+                    f"overlap={overlap}"
+                )
+                return 0
             if args.eval_command == "cost":
                 from .cost import scripted_costs
 
@@ -350,6 +441,30 @@ def main(argv: list[str] | None = None) -> int:
 
             serve(args.port)
             return 0
+        if args.command == "a2a-lifecycle-demo":
+            from .a2a_lifecycle import run_demo
+
+            run_demo()
+            return 0
+        if args.command == "mcp-oauth-demo":
+            from .mcp_oauth import run_demo
+
+            run_demo()
+            return 0
+        if args.command == "factory-demo":
+            from tempfile import TemporaryDirectory
+
+            from .agent_factory import TASKS, run_factory
+
+            print("Approbation simulée, jamais en production.")
+            with TemporaryDirectory() as directory:
+                result = run_factory(Path(directory), lambda change: True)
+                print("\n".join(result.events))
+                print(f"Fusionnées : {', '.join(result.merged)}")
+                print(f"Rejetées : {', '.join(result.rejected)}")
+                print(f"Échouées : {', '.join(result.failed) or 'aucune'}")
+                complete = len(result.merged) == len(TASKS) and not result.remaining
+                return 0 if complete and result.verified else 1
         if args.command == "mcp-serve":
             from .mcp_server import serve
 

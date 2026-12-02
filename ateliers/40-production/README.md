@@ -3,7 +3,7 @@
 ## Objectif
 
 Vous allez examiner un agent avec quatre questions opérationnelles.
-Cet atelier correspond au chapitre 41 et fonctionne entièrement hors ligne.
+Cet atelier correspond au chapitre 62 et fonctionne entièrement hors ligne.
 Vous produirez une revue de votre propre agent et un bilan du module 6.
 
 ## Notions rappelées

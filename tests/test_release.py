@@ -90,7 +90,7 @@ def test_release_version_and_workshop():
     assert ops_assist.__version__ == "1.0.0"
     workshop = (ROOT / "ateliers/41-de-bout-en-bout/README.md").read_text()
     assert 60 <= len(workshop.splitlines()) <= 120
-    assert "chapitre 42" in workshop and "hors ligne" in workshop
+    assert "chapitre 63" in workshop and "hors ligne" in workshop
     assert (ROOT / "docs/known-limits.md").is_file()
 
 

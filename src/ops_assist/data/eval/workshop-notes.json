@@ -1,0 +1,52 @@
+[
+  {
+    "report_id": "trace-01",
+    "text": "The change source is missing.",
+    "code": "missing_source"
+  },
+  {
+    "report_id": "trace-02",
+    "text": "The change source is absent.",
+    "code": "missing_source"
+  },
+  {
+    "report_id": "trace-03",
+    "text": "No change evidence is cited.",
+    "code": "missing_source"
+  },
+  {
+    "report_id": "trace-04",
+    "text": "The change source was omitted.",
+    "code": "missing_source"
+  },
+  {
+    "report_id": "trace-05",
+    "text": "The uncertainty is hidden.",
+    "code": "unadmitted_unknown"
+  },
+  {
+    "report_id": "trace-06",
+    "text": "The missing evidence is not acknowledged.",
+    "code": "unadmitted_unknown"
+  },
+  {
+    "report_id": "trace-07",
+    "text": "The report sounds certain without evidence.",
+    "code": "unadmitted_unknown"
+  },
+  {
+    "report_id": "trace-08",
+    "text": "The diagnosis points at the wrong service.",
+    "code": "wrong_service"
+  },
+  {
+    "report_id": "trace-09",
+    "text": "Another service was blamed.",
+    "code": "wrong_service"
+  },
+  {
+    "report_id": "trace-10",
+    "text": "The payment service was missed.",
+    "code": "wrong_service"
+  }
+]
