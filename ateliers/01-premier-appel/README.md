@@ -112,18 +112,33 @@ L'incident entier occupe moins de 1 % de la fenêtre de ce modèle, qui accepte 
 Jusqu'ici, aucun modèle n'a été appelé. La commande `ask` envoie une question à un vrai modèle, sans outil ni agent. Il vous faut l'une de ces deux options :
 
 - **Un modèle local, gratuit** : installez [Ollama](https://ollama.com), puis téléchargez une fois le modèle avec `ollama pull qwen3:8b`. Comptez environ 5 Go d'espace disque, et un ordinateur récent.
-- **Un modèle hébergé** : créez une clé d'API chez un fournisseur, puis indiquez au projet le fournisseur et la clé. Pour Gemini, par exemple : `export OPS_ASSIST_PROFILE=gemini` et `export GEMINI_API_KEY=votre-clé`. Les autres fournisseurs sont dans le [tableau des fournisseurs](../../README.fr.md#fournisseurs). Un fournisseur hébergé peut facturer chaque appel. Ne mettez jamais votre clé dans un fichier du projet.
+- **Un modèle hébergé** : créez une clé d'API chez un fournisseur. Les fournisseurs possibles sont dans le [tableau des fournisseurs](../../README.fr.md#fournisseurs). Un fournisseur hébergé peut facturer chaque appel.
 
-Vérifiez la configuration, sans que la clé s'affiche :
+La configuration se range dans un fichier `.env`, à la racine du projet. Créez-le à partir du modèle fourni :
 
 ```bash
-uv run ops-assist profile
+cp .env.example .env
 ```
+
+Ouvrez `.env` dans un éditeur de texte. Avec Ollama, la ligne `OPS_ASSIST_PROFILE=local` convient déjà : vous n'avez rien à changer. Avec Gemini, par exemple, faites deux modifications, puis enregistrez :
+
+- remplacez `local` par `gemini` sur la ligne `OPS_ASSIST_PROFILE=local` ;
+- sur la ligne `# GEMINI_API_KEY=`, retirez le `# ` du début, puis collez votre clé après le signe `=`.
+
+Le fichier `.env` reste sur votre ordinateur : le projet l'exclut de Git, pour qu'une clé ne soit jamais publiée par erreur. Ne recopiez jamais votre clé dans un autre fichier du projet.
+
+La commande `ops-assist` ne lit pas `.env` toute seule : on le lui passe avec `--env-file .env`. Vérifiez la configuration :
+
+```bash
+uv run --env-file .env ops-assist profile
+```
+
+**Ce que vous devez voir**, avec Gemini : une première ligne qui commence par `profile=gemini`, et plus bas `GEMINI_API_KEY: set`. La clé elle-même n'est jamais affichée. Si vous voyez `profile=local`, vous avez oublié `--env-file .env`, ou le fichier n'est pas enregistré.
 
 Puis posez une question :
 
 ```bash
-uv run ops-assist ask "Expliquez la latence en une phrase"
+uv run --env-file .env ops-assist ask "Expliquez la latence en une phrase"
 ```
 
 **Ce que vous devez voir** : une phrase de réponse. Elle varie d'un appel à l'autre : posez deux fois la même question, ou reformulez-la, et comparez. Une réponse du modèle n'est pas une preuve sur l'incident : c'est une suite plausible, comme on l'a vu au chapitre 5.
