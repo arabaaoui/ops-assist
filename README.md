@@ -333,44 +333,184 @@ states its chapter, and workshops added later carry a letter suffix.
 | 19 | [Agentic RAG](ateliers/19-rag-agentique/README.md) | 40 | [Production review](ateliers/40-production/README.md) |
 | | | 41 | [End to end](ateliers/41-de-bout-en-bout/README.md) |
 
-## Layout
+## Architecture
 
+### Components
+
+Four ways in, one investigation pipeline, and two kinds of data behind it: observations of the incident and background knowledge. Every tool call the agent makes goes through the security boundary; the pre-triage and the MCP server read observations directly, and neither offers a write.
+
+```mermaid
+flowchart TB
+    subgraph Entry["Entry points"]
+        CLI["cli.py<br/>ops-assist command"]
+        WEB["apps/investigator<br/>ADK web UI"]
+        A2AS["a2a_server.py<br/>A2A over HTTP"]
+        MCPS["mcp_server.py<br/>MCP over stdio"]
+    end
+    subgraph Core["Investigation"]
+        RUN["run.py<br/>runner, sessions, trace"]
+        TRI["triage.py<br/>deterministic pre-triage"]
+        AG["agent.py<br/>coordinator and experts"]
+        PR["prompts/ + skills/<br/>instruction and methods"]
+        MOD["config.py + models.py<br/>profiles, tiers, fallback"]
+        SEC["security.py<br/>policy, budgets, audit"]
+        TOOLS["tools.py + executor.py<br/>bounded read tools"]
+        REP["report.py<br/>IncidentReport schema"]
+    end
+    subgraph Data["Data"]
+        OBS["observability/<br/>replay, Prometheus, Loki, changes"]
+        KNO["knowledge/<br/>index, retrieval, graph, postmortems"]
+        MEM["memory.py<br/>validated summaries"]
+    end
+    LLM["LLM provider<br/>or LiteLLM gateway"]
+
+    CLI --> RUN
+    WEB --> AG
+    A2AS --> AG
+    MCPS --> TOOLS
+    RUN --> TRI --> OBS
+    RUN --> AG
+    AG --> PR
+    AG --> MOD --> LLM
+    AG --> SEC --> TOOLS
+    TOOLS --> OBS
+    TOOLS --> KNO
+    TOOLS -->|"recall"| MEM
+    AG --> REP
+    RUN -->|"store summary"| MEM
 ```
-catalog-info.yaml     agent registry and governance
-src/ops_assist/
-  scaffold.py, scaffold_templates/  read-only agent generator and templates
-  agent.py            agent, tools and expert topology
-  config.py, models.py  profiles, two model tiers and fallback
-  fingerprint.py      behaviour build identifier
-  report.py, triage.py  report validation and preliminary triage
-  evaluation.py       incident evaluation and scoring
-  evals/              versioned release threshold
-  cost.py             offline scripted cost comparison
-  tools.py, executor.py  tools and bounded execution
-  tracing.py          opt-in content-free investigation spans
-  redteam.py          offline security regression probes
-  security.py         permissions, confirmation and audit
-  bench.py            streaming inference benchmark
-  doctor.py           hardware, accelerator and optional local Ollama probes
-  feedback.py         private feedback and offline preference pairs
-  memory.py           incident summaries
-  mcp_server.py, a2a_server.py  protocol servers
-  observability/      replay, Prometheus and Loki sources
-  skills/             bundled investigation methods
-  knowledge/          ingestion, retrieval, evaluation, graph and approved postmortems
-  data/               profiles, fictional incidents, evaluation dataset and knowledge corpus
-apps/investigator/    ADK web investigator
-apps/oncall_assistant/  A2A client
-deploy/litellm/       gateway configuration
-deploy/cloudrun/, deploy/k8s/  deployment examples
-scripts/demo.sh       offline scripted demonstration
-docs/                 architecture, getting started, known limits, failure and production reviews
-CHANGELOG.md, SECURITY.md, CONTRIBUTING.md  release information
-BEHAVIOR_CHANGELOG.md behaviour changes and evaluation results
-.github/workflows/    CI gates and image publication
-Dockerfile            non-root container image
-ateliers/             French workshops
-tests/                offline contract and integration tests
+
+- **Entry points** only start work. `cli.py` runs a full investigation through `run.py`; the ADK web UI and the A2A server build the same agent; the MCP server exposes the four observation tools alone, without the agent.
+- **`agent.py`** assembles the agent from the configuration: model chain, instruction, skills, tools and, with `OPS_ASSIST_TOPOLOGY=experts`, two expert sub-agents.
+- **`security.py`** is attached as callbacks to every agent: it classifies each tool, counts calls per invocation, asks for confirmation before a write and appends the audit.
+- **`observability/`** hides where the observations come from behind one interface (`base.py`), so a recorded incident and a live Prometheus answer the same calls.
+
+### One investigation, step by step
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as cli.py / run.py
+    participant T as triage.py
+    participant A as Agent (ADK)
+    participant S as security.py
+    participant O as tools.py → observability/
+    participant M as Model
+    U->>C: ops-assist investigate "question"
+    C->>T: pretriage(source)
+    T->>O: alerts, error rates
+    T-->>C: candidates (untrusted data)
+    C->>A: question + <pretriage_data>
+    loop until the report is ready
+        A->>M: prompt, tools, history
+        M-->>A: tool call
+        A->>S: before_tool: allowed? budget left?
+        S->>O: bounded read
+        O-->>A: cited result
+        S-->>S: audit entry
+    end
+    M-->>A: IncidentReport (JSON)
+    A-->>C: validated report
+    C->>C: check cited chunks, store summary in memory
+    C-->>U: report and trace
+```
+
+### Deployment
+
+The repository ships one container image and examples for Kubernetes and Cloud Run. Both run the A2A server on port 8080, require a bearer token, and keep state in a temporary directory.
+
+```mermaid
+flowchart LR
+    Client["A2A client<br/>apps/oncall_assistant or another agent"] -->|"bearer token"| Pod
+    subgraph Cluster["Kubernetes or Cloud Run"]
+        Pod["ops-assist container<br/>non-root, read-only root filesystem<br/>a2a_server:create_app :8080"]
+        Tmp[("emptyDir /tmp<br/>audit, state, index")]
+        Pod --- Tmp
+    end
+    Pod -.->|"if allowed"| GW["LiteLLM gateway<br/>deploy/litellm"]
+    GW -.-> Prov["Model providers"]
+    Pod -.->|"if allowed"| Live["Prometheus, Loki"]
+    Pod -.->|"opt-in"| OTel["OTLP collector<br/>docker-compose.otel.yaml: Jaeger"]
+```
+
+- The Kubernetes `NetworkPolicy` admits only pods labelled `access-ops-assist: "true"` on port 8080, and **allows no egress**: as shipped, the pod can only answer from recorded data. Open egress to the gateway or to Prometheus and Loki explicitly when you deploy a live profile.
+- The Cloud Run example sets `ingress: internal` and reads the token from Secret Manager.
+- Tracing is off unless enabled; spans carry no prompt or log content.
+
+## Repository map
+
+```text
+ops-assist/
+├── src/ops_assist/                 the package
+│   ├── cli.py                      the ops-assist command: parses sub-commands and prints results
+│   ├── run.py                      runs one investigation: pre-triage, ADK runner, sessions, trace
+│   ├── agent.py                    builds the agent: model chain, instruction, skills, tools, experts
+│   ├── config.py                   settings read from the environment and data/profiles.yaml
+│   ├── models.py                   one LiteLLM model per id, chained with ADK's FallbackModel
+│   ├── report.py                   IncidentReport: the one structured output and its consistency rules
+│   ├── triage.py                   deterministic pre-triage that ranks candidate services
+│   ├── tools.py                    read tools: alerts, metrics, logs, changes, past incidents, knowledge, graph
+│   ├── executor.py                 small worker pool that bounds blocking tool calls
+│   ├── security.py                 tool policy, budgets, confirmation, append-only audit
+│   ├── memory.py                   local memory of validated report summaries
+│   ├── quarantine.py               tool-free extraction of untrusted logs (injection defence)
+│   ├── redteam.py                  offline adversarial probes against the boundaries
+│   ├── mcp_server.py               observation tools over MCP stdio
+│   ├── mcp_oauth.py                offline OAuth demonstration for MCP
+│   ├── a2a_server.py               the investigator over A2A, with an agent card
+│   ├── a2a_lifecycle.py            offline A2A task lifecycle demonstration
+│   ├── evaluation.py               scores investigations against answer keys
+│   ├── evaluation_dataset.py       versioned evaluation manifest
+│   ├── eval_workshop.py            five offline steps to design an evaluation
+│   ├── fingerprint.py              identifier of the inputs that shape behaviour
+│   ├── feedback.py                 private feedback and offline preference pairs
+│   ├── cost.py                     offline cost scenarios from the LiteLLM price map
+│   ├── bench.py                    streamed generation benchmark
+│   ├── doctor.py                   hardware and accelerator probes, profile advice
+│   ├── tracing.py                  opt-in, content-free OpenTelemetry spans
+│   ├── scaffold.py                 generator of a new read-only agent project
+│   ├── agent_factory.py            offline simulation of an agent factory
+│   ├── observability/              where observations come from
+│   │   ├── base.py                 the single interface every source implements
+│   │   ├── replay.py               recorded incident on disk: no network, no cost
+│   │   ├── prometheus.py, loki.py  live read-only connectors
+│   │   ├── http.py                 shared HTTP handling and timeouts
+│   │   ├── changes.py              optional explicit change records
+│   │   └── composite.py            combines several sources
+│   ├── knowledge/                  background knowledge
+│   │   ├── embeddings.py           offline hash or LiteLLM embeddings
+│   │   ├── index.py                persistent flat cosine index
+│   │   ├── retrieval.py            BM25, rank fusion, reranking
+│   │   ├── graph.py                service dependency graph traversal
+│   │   ├── living.py               approved postmortems and freshness
+│   │   └── evaluation.py           recall@5 and MRR@5 on labelled questions
+│   ├── prompts/investigator.md     the agent's instruction
+│   ├── skills/                     investigation methods: latency, errors-5xx
+│   ├── scaffold_templates/         templates used by new-agent
+│   ├── evals/threshold.yaml        release threshold
+│   └── data/                       fictional data shipped with the package
+│       ├── profiles.yaml           model profiles
+│       ├── incidents/              recorded incidents with expected answers
+│       ├── knowledge/              runbooks, postmortems, graph, retrieval questions
+│       └── eval/                   evaluation dataset and its datasheet
+├── apps/
+│   ├── investigator/               entry for the ADK web UI (adk web apps)
+│   └── oncall_assistant/           A2A client that delegates and validates the report
+├── ateliers/                       47 French workshops, one per course chapter
+├── deploy/
+│   ├── litellm/config.yaml         gateway routing and fallback
+│   ├── k8s/                        Deployment, Service, NetworkPolicy
+│   └── cloudrun/service.yaml       Cloud Run example
+├── docs/                           architecture, getting started, limits, reviews, decisions
+├── examples/reports/               valid and invalid reports for validate
+├── scripts/demo.sh, demo.py        offline scripted demonstration
+├── tests/                          offline contract and integration tests, HTTP recordings
+├── .github/workflows/ci.yml        CI gates, image build, publication on tags
+├── Dockerfile                      non-root container image
+├── docker-compose.otel.yaml        local Jaeger for traces
+├── catalog-info.yaml               agent registry and governance entry
+├── .env.example                    the variables to copy into .env
+└── CHANGELOG.md, BEHAVIOR_CHANGELOG.md, SECURITY.md, CONTRIBUTING.md
 ```
 
 ## License

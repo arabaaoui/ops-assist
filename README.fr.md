@@ -341,44 +341,185 @@ atelier indique son chapitre, et les ateliers ajoutés ensuite portent une lettr
 | 19 | [RAG agentique](ateliers/19-rag-agentique/README.md) | 40 | [Revue de mise en production](ateliers/40-production/README.md) |
 | | | 41 | [De bout en bout](ateliers/41-de-bout-en-bout/README.md) |
 
-## Organisation
+## Architecture
 
+### Composants
+
+Quatre portes d'entrée, une seule chaîne d'enquête, et deux sortes de données derrière : les observations de l'incident et les connaissances de fond. Chaque appel d'outil de l'agent passe par la frontière de sécurité ; le pré-triage et le serveur MCP lisent les observations directement, et aucun des deux ne propose d'écriture.
+
+```mermaid
+flowchart TB
+    subgraph Entry["Points d'entrée"]
+        CLI["cli.py<br/>commande ops-assist"]
+        WEB["apps/investigator<br/>interface web ADK"]
+        A2AS["a2a_server.py<br/>A2A sur HTTP"]
+        MCPS["mcp_server.py<br/>MCP sur stdio"]
+    end
+    subgraph Core["Enquête"]
+        RUN["run.py<br/>exécution, sessions, trace"]
+        TRI["triage.py<br/>pré-triage déterministe"]
+        AG["agent.py<br/>coordinateur et experts"]
+        PR["prompts/ + skills/<br/>instruction et méthodes"]
+        MOD["config.py + models.py<br/>profils, niveaux, repli"]
+        SEC["security.py<br/>politique, budgets, audit"]
+        TOOLS["tools.py + executor.py<br/>outils de lecture bornés"]
+        REP["report.py<br/>schéma IncidentReport"]
+    end
+    subgraph Data["Données"]
+        OBS["observability/<br/>rejeu, Prometheus, Loki, changements"]
+        KNO["knowledge/<br/>index, recherche, graphe, postmortems"]
+        MEM["memory.py<br/>résumés validés"]
+    end
+    LLM["Fournisseur de modèles<br/>ou passerelle LiteLLM"]
+
+    CLI --> RUN
+    WEB --> AG
+    A2AS --> AG
+    MCPS --> TOOLS
+    RUN --> TRI --> OBS
+    RUN --> AG
+    AG --> PR
+    AG --> MOD --> LLM
+    AG --> SEC --> TOOLS
+    TOOLS --> OBS
+    TOOLS --> KNO
+    TOOLS -->|"rappel"| MEM
+    AG --> REP
+    RUN -->|"enregistre le résumé"| MEM
 ```
-catalog-info.yaml     registre des agents et gouvernance
-src/ops_assist/
-  scaffold.py, scaffold_templates/  générateur d'agents en lecture seule et ses modèles
-  agent.py            agent, outils et topologie d'experts
-  config.py, models.py  profils, deux niveaux de modèles et repli
-  fingerprint.py      empreinte du comportement
-  report.py, triage.py  validation du rapport et pré-triage
-  evaluation.py       évaluation et notation des incidents
-  evals/              seuil de publication versionné
-  cost.py             comparaison de coûts scriptée hors ligne
-  tools.py, executor.py  outils et exécution bornée
-  tracing.py          spans d'enquête facultatifs, sans contenu
-  redteam.py          sondes de sécurité hors ligne
-  security.py         droits, confirmation et audit
-  bench.py            banc d'essai d'inférence en streaming
-  doctor.py           sondes du matériel, des accélérateurs et d'Ollama en local
-  feedback.py         avis privés et paires de préférences hors ligne
-  memory.py           résumés d'incidents
-  mcp_server.py, a2a_server.py  serveurs de protocole
-  observability/      sources rejeu, Prometheus et Loki
-  skills/             méthodes d'enquête fournies
-  knowledge/          ingestion, recherche, évaluation, graphe et postmortems approuvés
-  data/               profils, incidents fictifs, jeu d'évaluation et corpus
-apps/investigator/    enquêteur pour l'interface web d'ADK
-apps/oncall_assistant/  client A2A
-deploy/litellm/       configuration de la passerelle
-deploy/cloudrun/, deploy/k8s/  exemples de déploiement
-scripts/demo.sh       démonstration scriptée hors ligne
-docs/                 architecture, démarrage, limites connues, revues des échecs et de production
-CHANGELOG.md, SECURITY.md, CONTRIBUTING.md  informations de version
-BEHAVIOR_CHANGELOG.md changements de comportement et résultats d'évaluation
-.github/workflows/    contrôles de CI et publication de l'image
-Dockerfile            image de conteneur sans root
-ateliers/             ateliers en français
-tests/                tests de contrat et d'intégration hors ligne
+
+- **Les points d'entrée** ne font que lancer le travail. `cli.py` mène une enquête complète via `run.py` ; l'interface web ADK et le serveur A2A construisent le même agent ; le serveur MCP expose seulement les quatre outils d'observation, sans l'agent.
+- **`agent.py`** assemble l'agent à partir de la configuration : chaîne de modèles, instruction, skills, outils et, avec `OPS_ASSIST_TOPOLOGY=experts`, deux sous-agents experts.
+- **`security.py`** est branché en callbacks sur chaque agent : il classe chaque outil, compte les appels par invocation, demande confirmation avant une écriture et complète l'audit.
+- **`observability/`** cache l'origine des observations derrière une seule interface (`base.py`) : un incident enregistré et un Prometheus réel répondent aux mêmes appels.
+
+### Une enquête, étape par étape
+
+```mermaid
+sequenceDiagram
+    participant U as Utilisateur
+    participant C as cli.py / run.py
+    participant T as triage.py
+    participant A as Agent (ADK)
+    participant S as security.py
+    participant O as tools.py → observability/
+    participant M as Modèle
+    U->>C: ops-assist investigate "question"
+    C->>T: pretriage(source)
+    T->>O: alertes, taux d'erreur
+    T-->>C: candidats (données non fiables)
+    C->>A: question + <pretriage_data>
+    loop jusqu'au rapport
+        A->>M: prompt, outils, historique
+        M-->>A: appel d'outil
+        A->>S: before_tool : autorisé ? budget restant ?
+        S->>O: lecture bornée
+        O-->>A: résultat sourcé
+        S-->>S: entrée d'audit
+    end
+    M-->>A: IncidentReport (JSON)
+    A-->>C: rapport validé
+    C->>C: contrôle des extraits cités, résumé mis en mémoire
+    C-->>U: rapport et trace
+```
+
+### Déploiement
+
+Le dépôt fournit une image de conteneur et des exemples pour Kubernetes et Cloud Run. Les deux lancent le serveur A2A sur le port 8080, exigent un jeton bearer et gardent l'état dans un dossier temporaire.
+
+```mermaid
+flowchart LR
+    Client["Client A2A<br/>apps/oncall_assistant ou un autre agent"] -->|"jeton bearer"| Pod
+    subgraph Cluster["Kubernetes ou Cloud Run"]
+        Pod["conteneur ops-assist<br/>non root, système de fichiers en lecture seule<br/>a2a_server:create_app :8080"]
+        Tmp[("emptyDir /tmp<br/>audit, état, index")]
+        Pod --- Tmp
+    end
+    Pod -.->|"si autorisé"| GW["Passerelle LiteLLM<br/>deploy/litellm"]
+    GW -.-> Prov["Fournisseurs de modèles"]
+    Pod -.->|"si autorisé"| Live["Prometheus, Loki"]
+    Pod -.->|"sur option"| OTel["Collecteur OTLP<br/>docker-compose.otel.yaml : Jaeger"]
+```
+
+- La `NetworkPolicy` Kubernetes n'admet que les pods étiquetés `access-ops-assist: "true"` sur le port 8080, et **n'autorise aucune sortie** : tel que livré, le pod ne peut répondre qu'à partir de données enregistrées. Ouvrez explicitement la sortie vers la passerelle ou vers Prometheus et Loki quand vous déployez un profil réel.
+- L'exemple Cloud Run fixe `ingress: internal` et lit le jeton dans Secret Manager.
+- Le traçage est désactivé tant qu'on ne l'active pas ; les spans ne contiennent ni prompt ni contenu de logs.
+
+## Plan du dépôt
+
+```text
+ops-assist/
+├── src/ops_assist/                 le paquet
+│   ├── cli.py                      la commande ops-assist : sous-commandes et affichage
+│   ├── run.py                      mène une enquête : pré-triage, runner ADK, sessions, trace
+│   ├── agent.py                    construit l'agent : modèles, instruction, skills, outils, experts
+│   ├── config.py                   réglages lus dans l'environnement et data/profiles.yaml
+│   ├── models.py                   un modèle LiteLLM par id, chaînés par le FallbackModel d'ADK
+│   ├── report.py                   IncidentReport : la sortie structurée et ses règles de cohérence
+│   ├── triage.py                   pré-triage déterministe qui classe les services candidats
+│   ├── tools.py                    outils de lecture : alertes, métriques, logs, changements,
+│   │                               incidents passés, connaissances, graphe
+│   ├── executor.py                 petit pool de workers qui borne les appels bloquants
+│   ├── security.py                 politique des outils, budgets, confirmation, audit
+│   ├── memory.py                   mémoire locale des résumés de rapports validés
+│   ├── quarantine.py               extraction sans outil des logs non fiables (anti-injection)
+│   ├── redteam.py                  sondes adverses hors ligne contre les frontières
+│   ├── mcp_server.py               outils d'observation sur MCP stdio
+│   ├── mcp_oauth.py                démonstration OAuth hors ligne pour MCP
+│   ├── a2a_server.py               l'enquêteur sur A2A, avec sa carte d'agent
+│   ├── a2a_lifecycle.py            démonstration hors ligne du cycle de vie d'une tâche A2A
+│   ├── evaluation.py               note les enquêtes contre les réponses attendues
+│   ├── evaluation_dataset.py       manifeste versionné des évaluations
+│   ├── eval_workshop.py            cinq étapes hors ligne pour concevoir une évaluation
+│   ├── fingerprint.py              identifiant des entrées qui façonnent le comportement
+│   ├── feedback.py                 retours privés et paires de préférences hors ligne
+│   ├── cost.py                     scénarios de coût hors ligne, table de prix LiteLLM
+│   ├── bench.py                    banc d'essai de la génération en streaming
+│   ├── doctor.py                   sondes matériel et accélérateur, conseil de profil
+│   ├── tracing.py                  spans OpenTelemetry sur option, sans contenu
+│   ├── scaffold.py                 générateur d'un nouveau projet d'agent en lecture seule
+│   ├── agent_factory.py            simulation hors ligne d'une usine à agents
+│   ├── observability/              d'où viennent les observations
+│   │   ├── base.py                 l'interface unique de toutes les sources
+│   │   ├── replay.py               incident enregistré : ni réseau ni coût
+│   │   ├── prometheus.py, loki.py  connecteurs réels en lecture seule
+│   │   ├── http.py                 HTTP commun et délais
+│   │   ├── changes.py              registre facultatif des changements
+│   │   └── composite.py            combine plusieurs sources
+│   ├── knowledge/                  connaissances de fond
+│   │   ├── embeddings.py           embeddings hors ligne (hachage) ou LiteLLM
+│   │   ├── index.py                index cosinus persistant
+│   │   ├── retrieval.py            BM25, fusion de rangs, reclassement
+│   │   ├── graph.py                parcours du graphe de dépendances
+│   │   ├── living.py               postmortems approuvés et fraîcheur
+│   │   └── evaluation.py           recall@5 et MRR@5 sur des questions étiquetées
+│   ├── prompts/investigator.md     l'instruction de l'agent
+│   ├── skills/                     méthodes d'enquête : latency, errors-5xx
+│   ├── scaffold_templates/         gabarits utilisés par new-agent
+│   ├── evals/threshold.yaml        seuil de release
+│   └── data/                       données fictives livrées avec le paquet
+│       ├── profiles.yaml           profils de modèles
+│       ├── incidents/              incidents enregistrés et réponses attendues
+│       ├── knowledge/              runbooks, postmortems, graphe, questions de recherche
+│       └── eval/                   jeu d'évaluation et sa fiche descriptive
+├── apps/
+│   ├── investigator/               entrée de l'interface web ADK (adk web apps)
+│   └── oncall_assistant/           client A2A qui délègue et valide le rapport
+├── ateliers/                       47 ateliers en français, un par chapitre du cours
+├── deploy/
+│   ├── litellm/config.yaml         routage et repli de la passerelle
+│   ├── k8s/                        Deployment, Service, NetworkPolicy
+│   └── cloudrun/service.yaml       exemple Cloud Run
+├── docs/                           architecture, prise en main, limites, revues, décisions
+├── examples/reports/               rapports valides et invalides pour validate
+├── scripts/demo.sh, demo.py        démonstration scriptée hors ligne
+├── tests/                          tests hors ligne de contrat et d'intégration, enregistrements HTTP
+├── .github/workflows/ci.yml        contrôles de CI, image, publication sur les tags
+├── Dockerfile                      image de conteneur non root
+├── docker-compose.otel.yaml        Jaeger local pour les traces
+├── catalog-info.yaml               entrée du registre d'agents et gouvernance
+├── .env.example                    les variables à copier dans .env
+└── CHANGELOG.md, BEHAVIOR_CHANGELOG.md, SECURITY.md, CONTRIBUTING.md
 ```
 
 ## Licence
