@@ -52,18 +52,24 @@ StreamableHTTP session manager shutting down
 
 Voici comment lire ces 8 étapes :
 
-```text
-Client                      Serveur MCP (/mcp)          Serveur d'autorisation
-  │                                 │                             │
-  ├── 1. Appel sans jeton ─────────►│                             │
-  │◄──── 401 + adresse metadata ────┤                             │
-  ├── 2. Lit les métadonnées ──────►├────────────────────────────►│
-  ├── 3. Demande un code (PKCE S256 + resource + observe:read) ──►│
-  ├── 4. Échange le code contre un jeton (observe:read) ─────────►│
-  ├── 5. get_alerts avec jeton ────►│ (200 OK)                    │
-  ├── 6. get_logs avec jeton ──────►│ (403 insufficient_scope)    │
-  ├── 7. Demande un nouveau jeton (observe:read + logs:read) ────►│
-  └── 8. get_logs avec nouveau jeton►│ (200 OK)                    │
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Serveur MCP (/mcp)
+    participant A as Serveur d'autorisation
+    C->>S: 1. Appel sans jeton
+    S-->>C: 401 + adresse des métadonnées
+    C->>S: 2. Lit les métadonnées
+    S->>A: renvoie vers le serveur d'autorisation
+    C->>A: 3. Demande un code (PKCE S256 + resource + observe:read)
+    C->>A: 4. Échange le code contre un jeton (observe:read)
+    C->>S: 5. get_alerts avec le jeton
+    S-->>C: 200 OK
+    C->>S: 6. get_logs avec le jeton
+    S-->>C: 403 insufficient_scope
+    C->>A: 7. Demande un nouveau jeton (observe:read + logs:read)
+    C->>S: 8. get_logs avec le nouveau jeton
+    S-->>C: 200 OK
 ```
 
 - **Ligne 1 (`401`)** : sans jeton, l'accès est refusé. L'en-tête `WWW-Authenticate` indique au client où lire la fiche descriptive du serveur MCP.

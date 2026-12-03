@@ -16,14 +16,11 @@ Voici les notions que vous allez manipuler :
 - **Répétitions (`--repeat N`) et variance** : les réponses d'un modèle peuvent varier d'un essai à l'autre, même avec une graine fixe (que tous les fournisseurs ne garantissent pas). Répéter chaque incident expose cette variance, sans constituer une garantie statistique sur six cas.
 - **Un seuil (*threshold*) et une porte (*gate*)** : un seuil est une règle de décision explicite, pas une preuve universelle de qualité. Le fichier `src/ops_assist/evals/threshold.yaml` associe la valeur `0.8` (80 %) à la version `1.1.0` du jeu de données : sur 6 essais, 5 réussites sur 6 (83,3 %) franchissent la porte, tandis que 4 sur 6 (66,7 %) sont refusées. Ce choix pédagogique tolère un échec sur six mais ne prouve pas qu'une version est prête pour la production. La porte refuse automatiquement un jeu d'une autre version : changer le jeu oblige à revoir le seuil.
 
-```text
-[Rapports JSON enregistrés] ---> [Contrôles déterministes : schéma, statut, sources, interdits]
-                                                        |
-                                                        v
-                                 [Taux par incident + Taux global (Pass rate)]
-                                                        |
-                                                        v
-                                 [Porte (--gate) : version == 1.1.0 et taux >= 0.8 ?]
+```mermaid
+flowchart TD
+    R["Rapports JSON enregistrés"] --> C["Contrôles déterministes :<br/>schéma, statut, sources, interdits"]
+    C --> T["Taux par incident + taux global (pass rate)"]
+    T --> G{"Porte (--gate) :<br/>version == 1.1.0 et taux >= 0.8 ?"}
 ```
 
 | Fichier | Contenu |

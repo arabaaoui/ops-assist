@@ -10,17 +10,11 @@ Cet atelier conclut le module 3. Au chapitre 36, on a vu qu'une base documentair
 
 Mais laisser un agent écrire directement dans sa propre base de connaissances serait dangereux : une hallucination ou une injection de prompt deviendrait alors une procédure « officielle » aux enquêtes suivantes. `ops-assist` impose donc un cycle en quatre étapes contrôlées par un humain :
 
-```text
-Rapport validé (.json)
-       │
-       ▼  knowledge draft-postmortem
-Brouillon dans knowledge/drafts/ (status: draft, ignoré par l'index)
-       │
-       ▼  Relecture / édition humaine + knowledge approve (--accept-edits)
-Document dans knowledge/approved/ (status: approved, indexé et cherchable)
-       │
-       ▼  knowledge stale (OPS_ASSIST_KNOWLEDGE_MAX_AGE_DAYS)
-Contrôle périodique des documents trop anciens
+```mermaid
+flowchart TD
+    R["Rapport validé (.json)"] -->|"knowledge draft-postmortem"| D["Brouillon dans knowledge/drafts/<br/>status: draft, ignoré par l'index"]
+    D -->|"relecture humaine + knowledge approve (--accept-edits)"| A["Document dans knowledge/approved/<br/>status: approved, indexé et cherchable"]
+    A -->|"knowledge stale (OPS_ASSIST_KNOWLEDGE_MAX_AGE_DAYS)"| S["Contrôle périodique<br/>des documents trop anciens"]
 ```
 
 Cinq notions structurent ce cycle :

@@ -14,22 +14,10 @@ Au chapitre 11, on a vu qu'il ne faut pas mettre un agent autonome partout. Avan
 
 Dans `ops-assist`, l'architecture combine les deux : un pré-triage déterministe filtre d'abord les alertes et les changements récents sans modèle, puis passe son résultat à l'agent d'enquête qui ira vérifier les preuves dans les logs et les métriques.
 
-```text
-Alertes + Changements
-         │
-         ▼
-┌────────────────────────────────────────────────────────┐
-│ 1. Workflow de pré-triage (sans modèle, déterministe)  │
-│    Trie les services par gravité et retient les        │
-│    changements des 60 minutes précédant l'alerte.      │
-└────────────────────────────────────────────────────────┘
-         │
-         ▼  (candidats suspects, non prouvés)
-┌────────────────────────────────────────────────────────┐
-│ 2. Agent d'enquête (avec modèle et outils bornés)      │
-│    Consulte les métriques et les logs pour vérifier    │
-│    si le candidat explique réellement l'incident.      │
-└────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    E["Alertes + changements"] --> W["1. Workflow de pré-triage<br/>sans modèle, déterministe :<br/>trie les services par gravité, retient<br/>les changements des 60 minutes avant l'alerte"]
+    W -->|"candidats suspects, non prouvés"| A["2. Agent d'enquête<br/>avec modèle et outils bornés :<br/>consulte métriques et logs pour vérifier<br/>si le candidat explique l'incident"]
 ```
 
 Vous allez exécuter ce pré-triage sur l'incident `payment-latency`, comparer sa sélection aux données brutes, modifier l'heure d'un changement pour observer la limite d'une règle fixe, puis lire l'**ADR** (*Architecture Decision Record*, la fiche où l'équipe documente une décision d'architecture, les options écartées et leurs conséquences).

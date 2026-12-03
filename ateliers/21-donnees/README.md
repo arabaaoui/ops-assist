@@ -18,13 +18,17 @@ Voici les notions que vous allez manipuler :
 - **Une *datasheet* (`DATASHEET.md`)** est la fiche d'identité du jeu de données : elle documente sa motivation, sa composition, son origine synthétique, son usage prévu et ses limites.
 - **Un *checksum* (empreinte SHA-256)** est une empreinte calculée sur l'ensemble des questions, des observations et des corrigés : le moindre caractère modifié change cette empreinte (ce qui révèle une modification, sans garantir l'identité de son auteur). Une **version publiée** (`published.yaml`) associe chaque numéro de version à une empreinte immuable.
 
-```text
-[Données accessibles à l'agent]                  [Données réservées à l'évaluateur]
-  alerts.json, metrics.json,                       expected.json (corrigé : statut,
-  logs.jsonl, changes.json                         sources requises, conclusions interdites)
-  + corpus (runbooks / postmortems)                        |
-             |                                             v
-             +---> [Rapport de l'agent] --------> [Notation hors de l'agent]
+```mermaid
+flowchart LR
+    subgraph agent["Données accessibles à l'agent"]
+        D["alerts.json, metrics.json,<br/>logs.jsonl, changes.json<br/>+ corpus (runbooks, postmortems)"]
+    end
+    subgraph eval["Données réservées à l'évaluateur"]
+        X["expected.json : le corrigé<br/>statut, sources requises, conclusions interdites"]
+    end
+    D --> R["Rapport de l'agent"]
+    R --> N["Notation, hors de l'agent"]
+    X --> N
 ```
 
 | Fichier | Contenu |

@@ -8,18 +8,13 @@
 
 Au chapitre 44, on a vu qu'un **GPU** (processeur graphique) accélère l'entraînement et l'inférence des modèles parce qu'il exécute en parallèle un très grand nombre de multiplications de matrices. Mais posséder une carte graphique ne suffit pas : toute une pile logicielle doit relier votre programme Python au matériel :
 
-```text
-[ Application : ops-assist / serveur de modèle ]
-                       │
-[ Framework : exécute les tenseurs et leurs opérations ]
-                       │
-[ Bibliothèques de kernels optimisés : cuBLAS (algèbre linéaire), cuDNN (réseaux de neurones) ]
-                       │
-[ Runtime (ex. CUDA Runtime) : lance les calculs et gère la mémoire ]
-                       │
-[ Pilote (Driver) : fait communiquer le système d'exploitation avec la carte ]
-                       │
-[ Matériel : GPU / accélérateur et sa mémoire VRAM ]
+```mermaid
+flowchart TD
+    A["Application : ops-assist, serveur de modèle"] --> F["Framework : exécute les tenseurs et leurs opérations"]
+    F --> K["Bibliothèques de kernels optimisés :<br/>cuBLAS (algèbre linéaire), cuDNN (réseaux de neurones)"]
+    K --> R["Runtime, par exemple CUDA Runtime :<br/>lance les calculs et gère la mémoire"]
+    R --> D["Pilote (driver) : fait communiquer<br/>le système d'exploitation avec la carte"]
+    D --> H["Matériel : GPU ou accélérateur, et sa mémoire VRAM"]
 ```
 
 Quelques repères essentiels avant de lancer le diagnostic :

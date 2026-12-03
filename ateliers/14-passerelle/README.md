@@ -15,15 +15,11 @@ Au chapitre 30, on a vu pourquoi une équipe de production place rarement les cl
 
 Attention : il existe **deux niveaux de repli indépendants**, et un repli n'est jamais neutre :
 
-```text
-┌───────────────────────────┐            ┌──────────────────────────────────────────────┐
-│     Agent ops-assist      │            │     Passerelle LiteLLM (127.0.0.1:4000)      │
-│                           │            │                                              │
-│  Repli côté client (ADK)  │  HTTP /v1  │  Alias : ops-primary                         │
-│  sur 429, 500, 502,       │ ─────────► │    ├── 1. Gemini (gemini-2.5-flash-lite)     │
-│  503, 504 avant le        │            │    └── 2. Repli proxy -> ops-backup :        │
-│  premier fragment         │            │           OpenAI (gpt-4o-mini)               │
-└───────────────────────────┘            └──────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    A["Agent ops-assist<br/>repli côté client (ADK) sur 429, 500,<br/>502, 503, 504 avant le premier fragment"] -->|"HTTP /v1"| G["Passerelle LiteLLM (127.0.0.1:4000)<br/>alias ops-primary"]
+    G -->|"1. d'abord"| GE["Gemini (gemini-2.5-flash-lite)"]
+    G -->|"2. repli du proxy : ops-backup"| OA["OpenAI (gpt-4o-mini)"]
 ```
 
 - **Le repli côté client (ADK)** est géré par `ops-assist` : si un modèle renvoie une erreur HTTP `429`, `500`, `502`, `503` ou `504` **avant** le tout premier fragment de réponse, ADK essaie le modèle suivant de sa liste. En revanche, une erreur de connexion réseau ou une coupure après le premier fragment ne déclenche **pas** ce repli ADK.

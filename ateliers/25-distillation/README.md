@@ -10,12 +10,10 @@ Au chapitre 41, on a vu le principe de la **distillation** : entraîner un modè
 
 Dans `ops-assist`, lorsque la topologie à sous-agents (`experts`) est activée, vous pouvez garder le modèle principal (`models`) pour le coordinateur qui rédige le rapport final, et confier un modèle plus léger et rapide (`fast_models`) aux deux sous-agents chargés de collecter les faits (`metrics_expert` et `logs_expert`) :
 
-```text
-[Coordinateur : chaîne principale (models)]
-        |
-        +---> [metrics_expert : chaîne rapide (fast_models)]
-        |
-        +---> [logs_expert    : chaîne rapide (fast_models)]
+```mermaid
+flowchart TD
+    C["Coordinateur : chaîne principale (models)"] --> M["metrics_expert : chaîne rapide (fast_models)"]
+    C --> L["logs_expert : chaîne rapide (fast_models)"]
 ```
 
 Quelques repères importants avant de commencer :

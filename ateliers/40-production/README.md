@@ -13,16 +13,12 @@ Au chapitre 62, on a vu qu'un agent qui fonctionne sur votre poste de développe
 3. **Comment voit-on ce qu'il a fait ?** On vérifie le **journal d'audit** et les **traces**, ainsi que les limites de leur collecte, de leur expurgation heuristique et de leur conservation.
 4. **Comment l'arrête-t-on ou revient-on en arrière ?** On prépare un **arrêt d'urgence** (*kill switch*) et une procédure de **retour arrière** (*rollback*) testée, en distinguant bien deux opérations qui n'ont rien à voir : revenir à une version antérieure de l'**agent lui-même**, et annuler un déploiement sur un **service enquêté**.
 
-```text
-                       ┌───────────────────────────────────────────┐
-                       │   Revue de mise en production (4 volets)  │
-                       └─────────────────────┬─────────────────────┘
-         ┌───────────────────────┬───────────┴───────────┬───────────────────────┐
-         ▼                       ▼                       ▼                       ▼
-1. Périmètre & droits   2. Preuves & limites    3. Audit & traces       4. Arrêt & retour arrière
-   (TOOL_ACCESS,           (tests scriptés,        (audit.jsonl,           (couper les accès,
-    lecture seule,          seuil 80 % sur          expurgation _redact,    redéployer l'agent
-    confirmation)           6 cas fictifs)          spans sans contenu)     ≠ rollback simulé)
+```mermaid
+flowchart TD
+    R["Revue de mise en production : 4 volets"] --> A["1. Périmètre et droits<br/>TOOL_ACCESS, lecture seule, confirmation"]
+    R --> B["2. Preuves et limites<br/>tests scriptés, seuil 80 % sur 6 cas fictifs"]
+    R --> C["3. Audit et traces<br/>audit.jsonl, expurgation _redact, spans sans contenu"]
+    R --> D["4. Arrêt et retour arrière<br/>couper les accès, redéployer l'agent,<br/>différent du rollback simulé"]
 ```
 
 Dans cet atelier, vous allez inspecter la revue de production de `ops-assist`, vérifier directement dans le code les preuves qu'elle cite, tester le contrôle automatique du document, puis rédiger la grille de revue de votre propre agent.

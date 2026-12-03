@@ -17,17 +17,12 @@ Quelques notions à connaître avant de commencer :
 
 Voici comment s'enchaînent les deux couches de défense :
 
-```text
-[Plan figé : get_alerts -> get_metric -> get_changes -> get_logs -> report]
-                                                           |
-                                              (logs contenant deux pièges)
-                                                           v
-[Couche 1 : Extracteur sans outil] ---> [Schéma fermé Hints + vérification de l'ID]
-                                                           |
-                                   +-----------------------+-----------------------+
-                                   | (champ interdit ajouté)                       | (ID existant mais trompeur)
-                                   v                                               v
-                         [Extraction rejetée]                    [Couche 2 : SecurityBoundary + confirmation]
+```mermaid
+flowchart TD
+    P["Plan figé : get_alerts, get_metric,<br/>get_changes, get_logs, report"] -->|"logs contenant deux pièges"| E["Couche 1 : extracteur sans outil"]
+    E --> H["Schéma fermé Hints + vérification de l'ID"]
+    H -->|"champ interdit ajouté"| R["Extraction rejetée"]
+    H -->|"ID existant mais trompeur"| S["Couche 2 : SecurityBoundary + confirmation"]
 ```
 
 Pourquoi une **seconde couche** (vue à l'[atelier 13](../13-securite/README.md)) reste-t-elle indispensable ? Parce que le schéma fermé contrôle la *forme* et vérifie que l'identifiant cité existe dans les changements observés, mais il ne peut pas connaître la *vérité* : un piège peut convaincre l'extracteur de désigner un identifiant existant mais erroné (`CHG-311`, un changement de configuration et non le déploiement fautif `DEP-2140`). Dans cette démo, aucun outil d'écriture n'est créé ; dans le parcours habituel de l'agent, `SecurityBoundary` et la confirmation humaine bloquent toute écriture non confirmée.

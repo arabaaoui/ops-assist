@@ -14,18 +14,20 @@ Au chapitre 59, on a vu comment une équipe plateforme aide plusieurs équipes p
 
 Dans `ops-assist`, la plateforme fournit les profils de déploiement, le routage de modèles (`build_model`), la frontière de sécurité (`SecurityBoundary`) et le générateur `ops-assist new-agent`. L'équipe produit, elle, adapte le prompt, les outils, les preuves et les évaluations à son cas d'usage :
 
-```text
-[ Plateforme : ops-assist ]
-  ├── Profils et routage de modèles (build_model)
-  ├── Frontière de sécurité (SecurityBoundary, TOOL_ACCESS)
-  └── Générateur (ops-assist new-agent)
-           │
-           ▼  Crée un squelette prêt à tester hors ligne
-[ Projet d'équipe : /tmp/demo-agent ]
-  ├── generated_agent/agent.py + prompt.md
-  ├── SKILL.md (document de départ, non chargé automatiquement)
-  ├── eval/example.json + tests/test_agent.py
-  └── .github/workflows/ci.yml
+```mermaid
+flowchart TD
+    subgraph P["Plateforme : ops-assist"]
+        P1["Profils et routage de modèles (build_model)"]
+        P2["Frontière de sécurité (SecurityBoundary, TOOL_ACCESS)"]
+        P3["Générateur (ops-assist new-agent)"]
+    end
+    subgraph E["Projet d'équipe : /tmp/demo-agent"]
+        E1["generated_agent/agent.py + prompt.md"]
+        E2["SKILL.md : document de départ, non chargé automatiquement"]
+        E3["eval/example.json + tests/test_agent.py"]
+        E4[".github/workflows/ci.yml"]
+    end
+    P3 -->|"crée un squelette prêt à tester hors ligne"| E
 ```
 
 Rappelez-vous deux règles de prudence : les résultats d'outils restent toujours des données non fiables (jamais des instructions), et les contrôles livrés dans le squelette constituent un point de départ sain, pas une preuve de sécurité globale.

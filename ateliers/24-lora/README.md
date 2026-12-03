@@ -14,12 +14,10 @@ Au chapitre 40, on a vu comment adapter un modèle préentraîné (qui contient 
 - **Le *merge* (fusion)** : une fois l'entraînement terminé, on peut fusionner la correction LoRA directement dans les poids du modèle de base. Cela simplifie le déploiement, mais produit un nouvel artefact aussi volumineux que le modèle entier : conservez toujours le modèle original et vérifiez les effets numériques de la fusion, en particulier après quantification.
 - **Les licences** : un modèle dont les poids sont téléchargeables (*open weights*) n'est pas forcément libre de tout usage. Avant toute diffusion ou usage commercial, vérifiez les licences du modèle de base, des données d'entraînement et des bibliothèques.
 
-```text
-Modèle de base (poids gelés, éventuellement quantifiés avec QLoRA)
-       │
-       ├──► + Adaptateur LoRA (matrices de faible rang r, léger)
-       │
-       └──► Optionnel : Merge ──► Nouveau modèle complet (volumineux)
+```mermaid
+flowchart TD
+    B["Modèle de base<br/>poids gelés, éventuellement quantifiés (QLoRA)"] --> L["+ adaptateur LoRA<br/>matrices de faible rang r, léger"]
+    L -.->|"facultatif : merge"| N["Nouveau modèle complet<br/>volumineux"]
 ```
 
 Dans cet atelier, vous n'allez pas lancer d'entraînement sur votre poste : vous allez générer hors ligne un jeu fictif de classification d'alertes, vérifier sa structure, modifier son générateur, puis repérer un piège classique d'évaluation — la **fuite entre entraînement et test** — avant de concevoir un protocole rigoureux.

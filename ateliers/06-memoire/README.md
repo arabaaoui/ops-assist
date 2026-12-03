@@ -121,16 +121,13 @@ cat tests/test_sessions.py
 
 Dans `test_sqlite_session_persists_and_cli_resumes` (lignes 47 à 82), suivez les deux enquêtes scriptées :
 
-```text
-Enquête 1 ("First question")
-   │
-   ├──► Crée une session (ex. Session: abc123) dans sessions.db (SQLite)
-   └──► Enregistre les événements du tour 1 et le rapport dans l'état de session
-
-Enquête 2 ("Second question", avec --session abc123 et le même fichier sessions.db)
-   │
-   ├──► Relit l'historique SQLite : le modèle reçoit "First question" et les événements du tour 1
-   └──► Ajoute les nouveaux événements du tour 2 et exige un nouveau rapport valide
+```mermaid
+flowchart TD
+    E1["Enquête 1 : First question"] --> S1["Crée une session, par exemple abc123,<br/>dans sessions.db (SQLite)"]
+    S1 --> T1["Enregistre les événements du tour 1<br/>et le rapport dans l'état de session"]
+    T1 --> E2["Enquête 2 : Second question<br/>avec --session abc123 et le même sessions.db"]
+    E2 --> S2["Relit l'historique : le modèle reçoit<br/>First question et les événements du tour 1"]
+    S2 --> T2["Ajoute les événements du tour 2<br/>et exige un nouveau rapport valide"]
 ```
 
 Exécutez ces tests hors ligne :

@@ -13,10 +13,8 @@ Au chapitre 24, on a distingué deux briques que l'on confond souvent lorsqu'on 
 
 Les deux approches se complètent : **MCP donne l'accès aux observations**, tandis que **le skill propose une démarche**. Pour éviter d'alourdir le prompt de départ avec toutes les méthodes possibles, ADK utilise un `SkillToolset` qui expose deux outils au modèle :
 
-```text
-1. list_skills {} ──► Renvoie seulement les noms et descriptions (léger en tokens)
-2. load_skill {"skill_name": "latency"} ──► Charge les instructions complètes du skill choisi
-```
+1. `list_skills {}` renvoie seulement les noms et les descriptions des skills, ce qui coûte peu de tokens.
+2. `load_skill {"skill_name": "latency"}` charge les instructions complètes du skill choisi.
 
 Chaque skill suit le format *Agent Skills* : un dossier portant le nom du skill et contenant un fichier `SKILL.md`. Ce fichier commence par un en-tête YAML entre deux lignes `---` avec `name` (identique au nom du dossier) et `description` (quand utiliser ce skill), suivi du corps Markdown qui décrit la méthode.
 

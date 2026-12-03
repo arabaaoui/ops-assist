@@ -10,17 +10,12 @@ Au chapitre 28, on a vu pourquoi une simple consigne dans le prompt (« n'exécu
 
 La vraie frontière de sécurité doit donc se trouver dans le **code**, hors du modèle. Dans `ops-assist`, la classe `SecurityBoundary` (dans `src/ops_assist/security.py`) branche trois **callbacks ADK** — des fonctions de contrôle appelées automatiquement avant, après ou en cas d'erreur de chaque outil, aussi bien sur le coordinateur que sur les sous-agents experts et les outils MCP :
 
-```text
-Modèle propose un outil ──► [ Callback before ]
-                                  │
-       ┌──────────────────────────┼──────────────────────────┐
-       ▼                          ▼                          ▼
-Plafond dépassé ou         Outil d'écriture           Outil de lecture
-outil inconnu / interdit   avec ALLOW_WRITES=1        autorisé (TOOL_ACCESS)
-       │                          │                          │
-       ▼                          ▼                          ▼
-Refus immédiat             ADK suspend l'appel        Exécution de l'outil
-(audit : denied)           et demande confirmation    (audit : ok ou failed)
+```mermaid
+flowchart TD
+    P["Le modèle propose un outil"] --> B["Callback before"]
+    B -->|"plafond dépassé, outil inconnu ou interdit"| D["Refus immédiat<br/>audit : denied"]
+    B -->|"outil d'écriture avec ALLOW_WRITES=1"| H["ADK suspend l'appel<br/>et demande confirmation"]
+    B -->|"outil de lecture autorisé (TOOL_ACCESS)"| X["Exécution de l'outil<br/>audit : ok ou failed"]
 ```
 
 Cinq règles protègent l'agent :

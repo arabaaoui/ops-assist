@@ -19,16 +19,11 @@ Voici les notions utilisées dans cet atelier :
 
 Voici comment s'articulent la consigne souple du prompt et la barrière dure du code :
 
-```text
-Agent (modèle) ──► Appelle search_knowledge(query)
-                        │
-                        ├── Essais 1 à 3 : autorisés par SecurityBoundary
-                        │      └──► Renvoie les extraits + retrieval_quality (good / weak / none)
-                        │           (Si weak : le prompt conseille 1 ou 2 reformulations maximum)
-                        │
-                        └── Essai 4+ : bloqué avant exécution par SecurityBoundary
-                               └──► {"status": "denied", "reason": "knowledge_search_limit"}
-                                    (Le modèle doit s'arrêter et noter ce qui manque dans unknowns)
+```mermaid
+flowchart TD
+    A["Agent (modèle)"] --> S["Appelle search_knowledge(query)"]
+    S -->|"essais 1 à 3 : autorisés par SecurityBoundary"| OK["Renvoie les extraits + retrieval_quality<br/>good, weak ou none<br/>si weak : 1 ou 2 reformulations au plus"]
+    S -->|"essai 4 et suivants : bloqués avant exécution"| NO["status: denied<br/>reason: knowledge_search_limit<br/>le modèle s'arrête et note ce qui manque dans unknowns"]
 ```
 
 Vous travaillerez avec ces fichiers :

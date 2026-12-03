@@ -17,16 +17,22 @@ Voici le vocabulaire du protocole A2A 1.0 utilisé dans cet atelier :
 
 Une tâche traverse des états répartis en **trois familles** :
 
-```text
-  [États en cours]             [États interrompus]            [États terminaux (immuables)]
-  ────────────────             ───────────────────            ─────────────────────────────
-     SUBMITTED          ───►     INPUT_REQUIRED        ───►            COMPLETED
-         │                  (attend une précision)
-         ▼                                                             FAILED
-      WORKING           ───►      AUTH_REQUIRED
-         │                  (attend une authentification)              CANCELED
-         │
-         └────────────────────────────────────────────────►            REJECTED
+```mermaid
+stateDiagram-v2
+    [*] --> SUBMITTED
+    SUBMITTED --> WORKING
+    WORKING --> INPUT_REQUIRED: attend une précision
+    WORKING --> AUTH_REQUIRED: attend une authentification
+    INPUT_REQUIRED --> WORKING
+    AUTH_REQUIRED --> WORKING
+    WORKING --> COMPLETED
+    WORKING --> FAILED
+    WORKING --> CANCELED
+    WORKING --> REJECTED
+    COMPLETED --> [*]
+    FAILED --> [*]
+    CANCELED --> [*]
+    REJECTED --> [*]
 ```
 
 Quelques règles essentielles du protocole A2A 1.0 à connaître avant de commencer :

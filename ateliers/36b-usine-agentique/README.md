@@ -17,21 +17,17 @@ Une **usine agentique** encadre chaque tentative par une chaîne de contrôles :
 - **Le relecteur indépendant** (`review`) : un contrôle qui examine les changements proposés et refuse toute tentative qui modifie les vérifications (`verification.py`) ou sort du périmètre strict de la fonction demandée.
 - **L'accord humain et les budgets** : même après l'oracle et le relecteur, l'accord d'un humain précède toujours la **fusion** dans le dépôt commun. Des **budgets** limitent le nombre de tentatives par tâche (2 maximum) et au total (10 maximum) : une tâche dont le budget est épuisé s'arrête et reste à faire.
 
-```text
-File de tâches (safe_div, add, sub, mul)
-         │
-         ▼
-[Verrou exclusif + Copie isolée du dépôt commun]
-         │
-         ▼
-[Agent écrit sa proposition]  (bacle / tricheur / correct)
-         │
-         ├──► 1. Oracle échoue ?       ──► Rejeté (retour dans la file si budget < 2)
-         ├──► 2. Relecteur refuse ?    ──► Rejeté (retour dans la file si budget < 2)
-         └──► 3. Accord humain refusé ?──► Rejeté (retour dans la file si budget < 2)
-                      │
-                      ▼ (Accords validés)
-        [Fusion dans le dépôt commun + Vérification finale]
+```mermaid
+flowchart TD
+    Q["File de tâches : safe_div, add, sub, mul"] --> V["Verrou exclusif + copie isolée du dépôt commun"]
+    V --> A["L'agent écrit sa proposition<br/>bâclée, tricheuse ou correcte"]
+    A --> O{"1. L'oracle passe ?"}
+    O -->|"non"| R["Rejetée : retour dans la file<br/>si le budget est inférieur à 2"]
+    O -->|"oui"| L{"2. Le relecteur accepte ?"}
+    L -->|"non"| R
+    L -->|"oui"| H{"3. L'humain accepte ?"}
+    H -->|"non"| R
+    H -->|"oui"| F["Fusion dans le dépôt commun<br/>+ vérification finale"]
 ```
 
 | Fichier | Rôle |

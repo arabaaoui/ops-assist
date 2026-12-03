@@ -16,25 +16,11 @@ Au chapitre 42, on a vu comment les retours humains et les récompenses servent 
 
 Dans `ops-assist`, la commande `feedback` permet aux opérateurs de noter un rapport (`--up` ou `--down`) et d'exporter des paires de préférences propres :
 
-```text
-Rapports JSON notés (--up / --down)
-         │
-         ▼
-┌────────────────────────────────────────────────────────┐
-│ 1. Validation du schéma + expurgation (_redact)        │
-│    Masque les secrets (token=..., password=...) et     │
-│    calcule l'empreinte sha256 du rapport.              │
-└────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌────────────────────────────────────────────────────────┐
-│ 2. Regroupement par (incident_id, question)            │
-│    Additionne les votes de chaque rapport : un rapport │
-│    à égalité (+1 et -1) est contesté et écarté.        │
-└────────────────────────────────────────────────────────┘
-         │
-         ▼
-Paires exportées : {"prompt": "...", "chosen": "...", "rejected": "..."}
+```mermaid
+flowchart TD
+    R["Rapports JSON notés (--up / --down)"] --> V["1. Validation du schéma + expurgation (_redact)<br/>masque les secrets (token=..., password=...)<br/>et calcule l'empreinte sha256 du rapport"]
+    V --> G["2. Regroupement par (incident_id, question)<br/>additionne les votes de chaque rapport :<br/>un rapport à égalité (+1 et -1) est contesté et écarté"]
+    G --> P["Paires exportées :<br/>prompt, chosen, rejected"]
 ```
 
 | Fichier | Rôle |

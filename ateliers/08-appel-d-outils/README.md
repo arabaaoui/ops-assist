@@ -10,14 +10,12 @@ Au chapitre 14, on a vu que le modèle ne lance jamais lui-même du code Python 
 
 Voici le cycle complet d'un appel d'outil :
 
-```text
-[Fonction Python + docstring]
-       |
-       v
-[Schéma JSON envoyé au modèle] ---> [Le modèle choisit l'outil et ses arguments]
-                                           |
-                                           v
-[Résultat renvoyé au modèle] <----- [ADK exécute la fonction Python avec un délai]
+```mermaid
+flowchart TD
+    F["Fonction Python + docstring"] --> S["Schéma JSON envoyé au modèle"]
+    S --> C["Le modèle choisit l'outil et ses arguments"]
+    C --> X["ADK exécute la fonction Python, avec un délai"]
+    X --> R["Résultat renvoyé au modèle"]
 ```
 
 Quelques notions à connaître avant de commencer :

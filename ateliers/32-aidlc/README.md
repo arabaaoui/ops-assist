@@ -15,13 +15,10 @@ Pourquoi cette différence ? Parce que dans un agent d'IA, modifier une phrase d
 
 Pour éviter qu'un changement silencieux passe inaperçu, `ops-assist` calcule une empreinte appelée **fingerprint** (les 16 premiers caractères d'un hachage SHA-256) :
 
-```text
-Prompts (.md) + Skills (SKILL.md) + agent.py + Topologie
-+ Profil & liste ordonnée de modèles (models, fast_models)
-+ Schéma IncidentReport + SCORER_VERSION + Version du jeu d'évaluation
-       │
-       ▼  SHA-256 (sans clés d'API ni adresses de serveur)
-Fingerprint : 086fcc619aca2524 ──► Vérifié contre la 1re entrée de BEHAVIOR_CHANGELOG.md
+```mermaid
+flowchart TD
+    I["Prompts (.md) + skills (SKILL.md) + agent.py + topologie<br/>+ profil et liste ordonnée de modèles (models, fast_models)<br/>+ schéma IncidentReport + SCORER_VERSION<br/>+ version du jeu d'évaluation"] -->|"SHA-256, sans clés d'API ni adresses de serveur"| F["Empreinte : 086fcc619aca2524"]
+    F -->|"vérifiée contre"| C["la 1re entrée de BEHAVIOR_CHANGELOG.md"]
 ```
 
 Trois distinctions importantes à garder en tête :

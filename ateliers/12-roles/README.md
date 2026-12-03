@@ -74,16 +74,15 @@ Comment lire ce résultat :
 
 Voici le trajet complet d'une question dans cette topologie :
 
-```text
-Question utilisateur ──► Coordinateur (ops_assist)
-                           │
-                           ├── 1. Appelle metrics_expert("Find alerts")
-                           │        └──► get_alerts() ──► faits sourcés sur les alertes
-                           │
-                           ├── 2. Appelle logs_expert("Find changes")
-                           │        └──► get_changes() ──► faits sourcés sur les déploiements
-                           │
-                           └── 3. Synthétise les faits et produit le rapport validé (IncidentReport)
+```mermaid
+flowchart TD
+    Q["Question de l'utilisateur"] --> C["Coordinateur (ops_assist)"]
+    C -->|"1. Find alerts"| ME["metrics_expert"]
+    ME --> GA["get_alerts()"] --> FA["Faits sourcés sur les alertes"]
+    C -->|"2. Find changes"| LE["logs_expert"]
+    LE --> GC["get_changes()"] --> FC["Faits sourcés sur les déploiements"]
+    FA --> S["3. Le coordinateur synthétise les faits<br/>et produit le rapport validé (IncidentReport)"]
+    FC --> S
 ```
 
 Comparez les deux modes :

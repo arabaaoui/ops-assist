@@ -13,14 +13,12 @@ Au chapitre 46, on a vu que le choix de l'endroit où tourne le modèle d'IA eng
 - **Passerelle (`gateway`)** : une porte d'entrée unique reçoit les requêtes de l'agent et les route vers un ou plusieurs fournisseurs (comme vu à l'atelier 14).
 - **Cloud dédié (`dedicated cloud` : `vertex`, `bedrock`, `azure`)** : désigne ici un service d'IA configuré dans **votre propre compte cloud** (Google Cloud Vertex AI, AWS Bedrock, Microsoft Azure). Attention : cela vous donne le contrôle IAM, réseau et contractuel de votre compte cloud, mais **ne garantit ni un matériel physique exclusif ni l'absence de traitement partagé** chez l'hébergeur.
 
-```text
-                       ┌──► local          (Ollama sur votre machine)
-                       │
-Agent ops-assist ──────┼──► managed API    (Gemini, OpenAI, Anthropic, Mistral...)
-(OPS_ASSIST_PROFILE)   │
-                       ├──► gateway        (Proxy LiteLLM -> fournisseurs)
-                       │
-                       └──► dedicated cloud (Compte GCP Vertex, AWS Bedrock, Azure)
+```mermaid
+flowchart LR
+    A["Agent ops-assist<br/>OPS_ASSIST_PROFILE"] --> L["local : Ollama sur votre machine"]
+    A --> M["managed API : Gemini, OpenAI, Anthropic, Mistral..."]
+    A --> G["gateway : proxy LiteLLM vers les fournisseurs"]
+    A --> D["dedicated cloud : compte GCP Vertex, AWS Bedrock, Azure"]
 ```
 
 Quelques principes essentiels avant d'inspecter ces profils :

@@ -18,12 +18,13 @@ Voici les notions que vous allez manipuler :
 - **Le Rappel@5 (*recall@5*)** mesure, pour chaque question, quelle fraction des sections attendues apparaît parmi les 5 premiers résultats, puis en fait la moyenne sur toutes les questions.
 - **Le MRR@5 (*Mean Reciprocal Rank* à 5)** prend l'inverse du rang de la toute première section attendue trouvée dans le top 5 (`1` si elle est 1re, `1/2 = 0,5` si elle est 2e, `0` si aucune section attendue n'est dans le top 5), puis en fait la moyenne.
 
-```text
-                       +---> [Vectorielle : similarité cosinus] ---+
-                       |                                           |
-[Question] ------------+                                           +---> [Fusion RRF (hybrid)] ---> [Reranker] ---> Top 5
-                       |                                           |
-                       +---> [BM25 : mots exacts et fréquence] ----+
+```mermaid
+flowchart LR
+    Q["Question"] --> V["Vectorielle : similarité cosinus"]
+    Q --> B["BM25 : mots exacts et fréquence"]
+    V --> F["Fusion RRF (hybrid)"]
+    B --> F
+    F --> R["Reranker"] --> T["Top 5"]
 ```
 
 Rappelez-vous deux garde-fous importants :

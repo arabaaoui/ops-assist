@@ -18,22 +18,15 @@ Pour relier ces informations dispersées, on utilise un **graphe de connaissance
 
 Voici le graphe de services de `ops-assist`, défini dans `src/ops_assist/data/knowledge/graph.yaml` :
 
-```text
-                        ┌──────────┐
-                        │ checkout │
-                        └────┬─────┘
-               calls         │         calls
-         ┌───────────────────┴───────────────────┐
-         ▼                                       ▼
-  ┌─────────────┐                          ┌──────────┐
-  │ payment-api │                          │ auth-api │
-  └──────┬──────┘                          └──────────┘
-         │
-         ├── depends_on ──► orders-db
-         ├── depends_on ──► payments-db
-         ├── depends_on ──► cache
-         ├── depends_on ──► queue (2025-01-01)
-         └── owned_by   ──► operations (équipe)
+```mermaid
+flowchart TD
+    CO["checkout"] -->|"calls"| PA["payment-api"]
+    CO -->|"calls"| AU["auth-api"]
+    PA -->|"depends_on"| OD["orders-db"]
+    PA -->|"depends_on"| PD["payments-db"]
+    PA -->|"depends_on"| CA["cache"]
+    PA -->|"depends_on (2025-01-01)"| QU["queue"]
+    PA -->|"owned_by"| OP["operations (équipe)"]
 ```
 
 Dans la littérature scientifique, **GraphRAG** (décrit par Edge et ses coauteurs en 2024) extrait un graphe d'entités à partir des textes, regroupe ces entités en **communautés** et génère des résumés par communauté pour répondre à des questions globales sur tout un corpus. Dans `ops-assist`, notre **GraphRAG-lite** est volontairement plus simple : lorsqu'un service est nommé dans la requête de recherche, il suit ses dépendances directes (`depends_on`, `calls`) dans le graphe et ajoute les extraits documentaires associés à ces dépendances. Il ne construit pas de communautés et ne prétend pas répondre aux questions globales.

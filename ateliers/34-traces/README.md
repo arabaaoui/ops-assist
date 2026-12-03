@@ -17,14 +17,11 @@ Une trace est composée de **spans** (des segments temporels) organisés comme u
 - Un **span** représente une opération unique, avec son nom, son horodatage de début (`start_time`), son horodatage de fin (`end_time`) et ses attributs (des paires clé-valeur). La **durée** de l'opération se lit entre le début et la fin du span.
 - Le **span parent** (`investigation`) englobe toute l'enquête et relie entre eux les **spans enfants** (`model_call` pour chaque appel au modèle, `tool_call` pour chaque appel d'outil).
 
-```text
-[Span parent : investigation (outcome="ok")] ─────────────────────────────────────────►
-  │
-  ├── [Span enfant : model_call (agent="ops_assist", model="...", input_tokens=3, output_tokens=2)]
-  │
-  ├── [Span enfant : tool_call  (tool="get_logs", outcome="ok")]
-  │
-  └── [Span enfant : model_call (agent="ops_assist", model="...", input_tokens=3, output_tokens=2)]
+```mermaid
+flowchart TD
+    P["Span parent : investigation<br/>outcome=ok"] --> M1["Span enfant : model_call<br/>agent=ops_assist, input_tokens=3, output_tokens=2"]
+    P --> T["Span enfant : tool_call<br/>tool=get_logs, outcome=ok"]
+    P --> M2["Span enfant : model_call<br/>agent=ops_assist, input_tokens=3, output_tokens=2"]
 ```
 
 **Règle d'or de confidentialité dans `ops-assist` : des traces sans contenu.**

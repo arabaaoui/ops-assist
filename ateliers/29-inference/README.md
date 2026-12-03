@@ -18,10 +18,10 @@ Voici les notions du chapitre à garder en tête pendant l'atelier :
 - **Un lot (*batch*), le *continuous batching* et PagedAttention** : regrouper des requêtes en lot utilise mieux le GPU au prix d'une attente possible ; le *continuous batching* permet d'accepter de nouvelles requêtes et d'en terminer d'autres sans attendre la fin de tout le lot ; **PagedAttention** (présenté par Kwon et al., 2023 dans [*Efficient Memory Management for Large Language Model Serving with PagedAttention*](https://arxiv.org/abs/2309.06180)) gère le cache KV par blocs pour éviter le gaspillage de mémoire, notamment dans le serveur **vLLM**.
 - **La quantification** représente les poids avec moins de bits (par exemple 4 bits en `q4_K_M` contre 8 bits en `q8_0`) pour réduire l'empreinte mémoire : selon le matériel et le format, elle peut modifier la vitesse et la qualité des réponses.
 
-```text
-[Envoi du prompt] ---(Prefill + transport = TTFT)---> [1er fragment] ---(Decode : tokens/s)---> [Fin du flux + usage]
-                                                            |                                          |
-                                                            +--- Le cache KV grandit à chaque token ---+
+```mermaid
+flowchart LR
+    E["Envoi du prompt"] -->|"prefill + transport = TTFT"| P["1er fragment"]
+    P -->|"decode : tokens/s<br/>le cache KV grandit à chaque token"| F["Fin du flux + usage"]
 ```
 
 | Fichier | Contenu |

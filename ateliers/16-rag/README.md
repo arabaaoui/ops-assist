@@ -16,10 +16,10 @@ Dans `ops-assist`, cette chaîne documentaire repose sur cinq notions :
 - **Manifeste d'indexation incrémentale** : l'index JSON (`knowledge-index.json`) stocke `manifest`, `chunks` et `vectors`. Pour chaque document, le manifeste retient `id`, `checksum` (empreinte SHA-256 du texte) et `chunk_count` : si un seul document change, seuls ses vecteurs sont recalculés ; s'il est supprimé, ses chunks disparaissent ; si l'on change de modèle d'embedding, tout l'index est reconstruit dans le nouvel espace vectoriel.
 - **Contrôle des citations** : un runbook décrit une procédure, il ne prouve jamais la cause de l'incident en cours, et tout résultat d'outil reste une donnée non fiable (jamais une instruction). Lorsque l'agent cite un identifiant de chunk dans son rapport, `ops-assist` vérifie que cet identifiant existe réellement dans l'index et signale toute citation inconnue dans `citation_warnings`.
 
-```text
-Documents (.md) ──► Découpage par titre (chunks) ──► Embeddings ──► knowledge-index.json
-                                                                           │
-Rapport avec citation_warnings ◄── Vérification des IDs ◄── search_knowledge (max 8 extraits)
+```mermaid
+flowchart LR
+    D["Documents (.md)"] --> C["Découpage par titre (chunks)"] --> E["Embeddings"] --> I["knowledge-index.json"]
+    I --> S["search_knowledge (8 extraits au plus)"] --> V["Vérification des IDs cités"] --> R["Rapport avec citation_warnings"]
 ```
 
 | Fichier | Rôle |

@@ -70,12 +70,12 @@ Cette commande transforme la question en vecteur, calcule le score cosinus avec 
 
 Comment lire chaque ligne :
 
-```text
-0.4804   payment-processor-incident#1   Payment processor timeouts   updated=2026-01-15 ...
-  │                  │                              │                         │
-Score cosinus   Identifiant du document      Titre du document         Fraîcheur du document
-                et numéro de section (#1)
-```
+| Exemple | Ce que c'est |
+|---|---|
+| `0.4804` | Le score cosinus : plus il est proche de 1, plus le passage ressemble à la question |
+| `payment-processor-incident#1` | L'identifiant du document, puis le numéro de section (`#1`) |
+| `Payment processor timeouts` | Le titre du document |
+| `updated=2026-01-15` | La fraîcheur du document : sa date de dernière mise à jour |
 
 ## Étape 3 — Vérifier pourquoi le meilleur score n'est pas la bonne cause
 

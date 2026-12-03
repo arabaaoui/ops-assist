@@ -13,14 +13,12 @@
 3. des **outils** (des fonctions Python) qui lisent les observations de l'incident ;
 4. une **boucle**, souvent appelée **ReAct** (*Reason + Act*), qui exécute l'outil demandé par le modèle, lui renvoie le résultat, et recommence jusqu'à obtenir le rapport final.
 
-```text
-Question ──► [ Modèle ] ──► Appel d'outil : get_alerts {}
-                 ▲                        │
-                 │                        ▼
-          Résultat JSON ◄──── [ Outil : lit alerts.json ]
-                 │
-                 ▼
-            [ Modèle ] ──► Rapport d'incident validé (JSON)
+```mermaid
+flowchart LR
+    Q["Question"] --> M1["Modèle"]
+    M1 -->|"appel d'outil : get_alerts"| O["Outil : lit alerts.json"]
+    O -->|"résultat JSON"| M2["Modèle"]
+    M2 --> R["Rapport d'incident validé (JSON)"]
 ```
 
 Dans le projet `ops-assist`, l'agent dispose de cinq outils d'observation et de mémoire : `get_alerts` (alertes), `get_metric` (métriques), `get_logs` (logs), `get_changes` (changements) et `recall_past_incidents` (rappel de résumés d'incidents passés). Il dispose aussi de la recherche documentaire (`search_knowledge`), des dépendances (`get_dependencies`), des outils de skills et, s'il est activé, d'un retour arrière soumis à confirmation humaine (`rollback_deployment`).

@@ -17,15 +17,10 @@ Voici les notions utilisées dans cet atelier :
 
 Voici comment une requête se découpe entre préfixe stable et partie variable :
 
-```text
-┌───────────────────────────────────────────────────┬───────────────────────────────────────────────┐
-│ Préfixe stable (4 096 tokens simulés par rôle)    │ Partie variable (+200 tokens à chaque appel)  │
-│ - Consigne système (INSTRUCTION)                  │ - Question et pré-triage                      │
-│ - Déclarations des outils (schémas JSON)          │ - Résultats d'outils (données non fiables)    │
-└───────────────────────────────────────────────────┴───────────────────────────────────────────────┘
-  ▲ Mis en cache au 1er appel du rôle,                ▲ Toujours facturé au plein tarif d'entrée
-    relu à tarif réduit aux appels suivants
-```
+| | Préfixe stable (4 096 tokens simulés par rôle) | Partie variable (+200 tokens à chaque appel) |
+|---|---|---|
+| Contenu | La consigne système (`INSTRUCTION`) et les déclarations des outils (schémas JSON) | La question, le pré-triage, et les résultats d'outils (données non fiables) |
+| Facturation | Mis en cache au premier appel du rôle, puis relu à tarif réduit aux appels suivants | Toujours facturée au plein tarif d'entrée |
 
 Vous travaillerez avec ces fichiers :
 

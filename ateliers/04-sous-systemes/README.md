@@ -18,17 +18,14 @@ Voici les cinq sous-systèmes que vous allez observer :
 
 Un même événement peut traverser plusieurs sous-systèmes : quand l'agent demande les alertes, l'**émission** de la demande est une **action**, mais la **réception** du résultat par le modèle relève de la **perception**.
 
-```text
-[Perception : observations reçues]
-       |
-       v
-[Raisonnement : choisir quoi examiner] ---> [Action : appeler get_alerts]
-       |                                           |
-       | (indices suffisants)                      +---> (résultat renvoyé à la Perception)
-       v
-[Communication : rapport validé] ---------> [Mémoire : résumé stocké dans reports.jsonl]
-                                                   |
-                                                   +---> (relu plus tard par un outil)
+```mermaid
+flowchart TD
+    P["Perception : observations reçues"] --> R["Raisonnement : choisir quoi examiner"]
+    R --> A["Action : appeler get_alerts"]
+    A -->|"résultat renvoyé"| P
+    R -->|"indices suffisants"| C["Communication : rapport validé"]
+    C --> Me["Mémoire : résumé stocké dans reports.jsonl"]
+    Me -->|"relu plus tard par un outil"| P
 ```
 
 Vous utiliserez ces fichiers du projet, dont toutes les données et tous les services sont fictifs :

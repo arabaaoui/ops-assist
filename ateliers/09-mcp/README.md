@@ -12,14 +12,11 @@ Aux chapitres 21 et 22, on a vu que **MCP** (*Model Context Protocol*) est un st
 - Un **client MCP** se connecte au serveur, découvre la liste des outils disponibles, puis les appelle avec des arguments.
 - Le **transport stdio** (entrée et sortie standard) relie un client et un serveur sur la même machine : le client lance le serveur comme un sous-processus et échange des messages JSON-RPC sur son entrée standard (`stdin`) et sa sortie standard (`stdout`). La sortie standard (`stdout`) est strictement réservée au protocole MCP ; les logs de diagnostic du serveur passent sur la sortie d'erreur (`stderr`).
 
-```text
-┌───────────────────────────┐   requêtes JSON-RPC (stdin)    ┌───────────────────────────┐
-│        Client MCP         │ ─────────────────────────────► │        Serveur MCP        │
-│   (script ou agent ADK)   │ ◄───────────────────────────── │   ops-assist mcp-serve    │
-└───────────────────────────┘   réponses JSON-RPC (stdout)   └───────────────────────────┘
-                                                                           │
-                                                                           ▼ stderr
-                                                             INFO: Starting ops-assist MCP server
+```mermaid
+flowchart LR
+    C["Client MCP<br/>script ou agent ADK"] -->|"requêtes JSON-RPC (stdin)"| S["Serveur MCP<br/>ops-assist mcp-serve"]
+    S -->|"réponses JSON-RPC (stdout)"| C
+    S -->|"stderr"| L["INFO: Starting ops-assist MCP server"]
 ```
 
 Dans ce projet, le SDK MCP 2 appelle `MCPServer` la classe qui s'appelait auparavant `FastMCP`. Le serveur MCP de `ops-assist` réutilise exactement les mêmes fonctions bornées en lecture seule que l'agent en mode direct (`inprocess`).
