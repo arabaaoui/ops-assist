@@ -1,88 +1,209 @@
-# Atelier 24 — LoRA
+# Atelier 24 — Préparer un jeu de données et évaluer une adaptation LoRA
 
-## Objectif
+> **Cours** : chapitre 40, « LoRA ».
+> **Durée** : 35 à 45 minutes, plus 20 minutes pour le carnet GPU facultatif.
+> **Il vous faut** : l'[atelier 00](../00-preparer-son-poste/README.md) terminé. Pas de modèle, pas de réseau, pas de frais pour le parcours principal ; un environnement GPU en ligne (comme Google Colab) est proposé en option à la fin.
 
-Vous préparez un jeu fictif de classification d'alertes hors ligne.
-Vous expliquez comment une adaptation LoRA pourrait être évaluée.
-L'entraînement et l'appel à un modèle ne sont pas fournis dans cet atelier.
+## Ce que vous allez faire
 
-## Notions rappelées
+Au chapitre 40, on a vu comment adapter un modèle préentraîné (qui contient des poids appris sur un très grand corpus) à une tâche spécialisée grâce au **fine-tuning** (réentraînement ciblé sur des exemples étiquetés), sans avoir à modifier des milliards de paramètres :
 
-Un modèle préentraîné contient des poids appris sur un grand corpus.
-Le fine-tuning adapte ces poids à une tâche et à des exemples donnés.
-LoRA conserve les poids de base et apprend des matrices de faible rang.
-Leur produit représente une correction ajoutée à certaines couches.
-Le rang contrôle la taille de ces matrices : un rang élevé coûte davantage
-et peut apprendre plus de détails, sans garantir de meilleurs résultats.
-Les adaptateurs sont généralement bien plus petits que le modèle complet.
-QLoRA utilise un modèle de base quantifié et entraîne des adaptateurs LoRA.
-La quantification réduit la mémoire mais peut modifier la précision.
-Le merge fusionne la correction dans les poids du modèle de base.
-Il simplifie le déploiement mais produit un nouvel artefact volumineux ;
-gardez l'original et vérifiez les effets numériques, surtout après quantification.
-Vérifiez les licences du modèle, des données et des bibliothèques :
-elles peuvent limiter l'usage, la redistribution ou les usages commerciaux.
-Un modèle aux poids accessibles n'est pas nécessairement libre de tout usage.
+- **LoRA** (*Low-Rank Adaptation*) gèle les poids du modèle de base et apprend uniquement de petites matrices de **faible rang** (*rank*) dont le produit forme une correction ajoutée à certaines couches.
+- **Le rang (*rank*)** règle la taille de ces matrices : un rang plus élevé entraîne davantage de paramètres, coûte plus cher en mémoire et en calcul et peut capter plus de détails, sans garantir de meilleurs résultats (surtout si le jeu d'exemples est petit). Les adaptateurs LoRA obtenus restent beaucoup plus légers que le modèle complet.
+- **QLoRA et la quantification** : la **quantification** compresse les poids du modèle de base sur moins de bits (par exemple 4 bits au lieu de 16), ce qui réduit fortement la mémoire nécessaire mais peut modifier légèrement la précision numérique. **QLoRA** garde ce modèle de base quantifié en mémoire et entraîne des adaptateurs LoRA par-dessus.
+- **Le *merge* (fusion)** : une fois l'entraînement terminé, on peut fusionner la correction LoRA directement dans les poids du modèle de base. Cela simplifie le déploiement, mais produit un nouvel artefact aussi volumineux que le modèle entier : conservez toujours le modèle original et vérifiez les effets numériques de la fusion, en particulier après quantification.
+- **Les licences** : un modèle dont les poids sont téléchargeables (*open weights*) n'est pas forcément libre de tout usage. Avant toute diffusion ou usage commercial, vérifiez les licences du modèle de base, des données d'entraînement et des bibliothèques.
 
-## Étapes et résultats attendus
+```text
+Modèle de base (poids gelés, éventuellement quantifiés avec QLoRA)
+       │
+       ├──► + Adaptateur LoRA (matrices de faible rang r, léger)
+       │
+       └──► Optionnel : Merge ──► Nouveau modèle complet (volumineux)
+```
 
-1. Depuis la racine du dépôt, générez et inspectez le jeu sans réseau :
+Dans cet atelier, vous n'allez pas lancer d'entraînement sur votre poste : vous allez générer hors ligne un jeu fictif de classification d'alertes, vérifier sa structure, modifier son générateur, puis repérer un piège classique d'évaluation — la **fuite entre entraînement et test** — avant de concevoir un protocole rigoureux.
 
-   ```bash
-   python3 ateliers/24-lora/make_dataset.py > /tmp/ops-assist-alerts.json
-   python3 -m json.tool /tmp/ops-assist-alerts.json | head -40
-   ```
+| Fichier | Rôle |
+|---|---|
+| `ateliers/24-lora/alerts.json` | Les 7 alertes fictives dédiées à cet atelier |
+| `ateliers/24-lora/make_dataset.py` | Le script qui génère les partitions `train` et `test` |
+| `tests/test_lora_dataset.py` | Les tests hors ligne de déterminisme et de séparation du jeu |
+| `ateliers/24-lora/lora_alert_classifier.ipynb` | Le carnet Jupyter facultatif pour tester LoRA sur un GPU en ligne |
 
-   Résultat attendu : un objet JSON avec `train` et `test` ;
-   chaque exemple contient `text` et `label`.
+## Étape 1 — Générer et inspecter le jeu de classification
 
-2. Comptez les exemples et les classes :
+Depuis la racine du projet, générez le fichier JSON du jeu de données dans `/tmp/ops-assist-alerts.json`, puis affichez ses 40 premières lignes :
 
-   ```bash
-   python3 -c 'import json; d=json.load(open("/tmp/ops-assist-alerts.json")); print({k: len(v) for k,v in d.items()}); print(sorted({x["label"] for x in d["test"]}))'
-   ```
+```bash
+python3 ateliers/24-lora/make_dataset.py > /tmp/ops-assist-alerts.json
+python3 -m json.tool /tmp/ops-assist-alerts.json | head -40
+```
 
-   Résultat attendu : 21 exemples d'entraînement, 7 de test et cinq classes.
-   Les noms et résumés proviennent du fichier fictif dédié `alerts.json`, distinct des incidents d’évaluation ;
-   des formulations distinctes produisent les deux partitions.
+La première commande exécute le générateur hors ligne et enregistre sa sortie dans `/tmp/ops-assist-alerts.json`. La seconde met en forme le JSON et affiche le début du fichier.
 
-3. Vérifiez la séparation et le caractère déterministe :
+**Ce que vous devez voir** :
 
-   ```bash
-   OPS_ASSIST_TEST_ASYNC_TICK=1 uv run pytest -q tests/test_lora_dataset.py
-   ```
+```text
+{
+    "train": [
+        {
+            "text": "Alert HttpErrorsHigh on atlas-gateway: Request failures exceed the normal threshold.",
+            "label": "http_errors"
+        },
+        {
+            "text": "Service atlas-gateway reports HttpErrorsHigh. Details: Request failures exceed the normal threshold.",
+            "label": "http_errors"
+        },
+        {
+            "text": "Observation for atlas-gateway: HttpErrorsHigh; Request failures exceed the normal threshold.",
+            "label": "http_errors"
+        },
+        {
+            "text": "Alert ErrorRateElevated on beacon-worker: Job responses show an elevated error rate.",
+            "label": "http_errors"
+        },
+        {
+            "text": "Service beacon-worker reports ErrorRateElevated. Details: Job responses show an elevated error rate.",
+            "label": "http_errors"
+        },
+        {
+            "text": "Observation for beacon-worker: ErrorRateElevated; Job responses show an elevated error rate.",
+            "label": "http_errors"
+        },
+        {
+            "text": "Alert MemoryLookupMissHigh on comet-memory: Lookup misses increased during the morning window.",
+            "label": "cache_misses"
+        },
+        {
+            "text": "Service comet-memory reports MemoryLookupMissHigh. Details: Lookup misses increased during the morning window.",
+            "label": "cache_misses"
+        },
+        {
+            "text": "Observation for comet-memory: MemoryLookupMissHigh; Lookup misses increased during the morning window.",
+            "label": "cache_misses"
+        },
+        {
+            "text": "Alert TLSHandshakeFailuresHigh on delta-edge: Secure connection handshakes are failing repeatedly.",
+```
 
-   Résultat attendu : les deux tests passent sans appel réseau ni modèle.
-   Les textes exacts ne se recouvrent pas, mais les mêmes alertes source
-   figurent dans les deux partitions : ce test mesure surtout la reformulation.
-   Ce petit jeu ne permet pas d'estimer une généralisation à des incidents inconnus.
+Chaque exemple contient deux champs : `text` (la phrase décrivant l'alerte) et `label` (la catégorie à prédire, comme `http_errors` ou `cache_misses`).
 
-4. Préparez une expérience sur papier : réservez des incidents entiers au test,
-   choisissez une métrique par classe et gardez le même test pour les deux approches.
-   Comparez une prédiction zéro-shot et un modèle adapté avec leurs erreurs.
-   Résultat attendu : un protocole qui ne confond pas reformulation et généralisation.
-   Tout appel de modèle doit passer par LiteLLM et rester configurable.
+## Étape 2 — Compter les exemples et les classes
 
-## Exercices
+Comptez combien d'exemples contiennent les partitions d'entraînement (`train`) et de test (`test`), et listez les classes présentes :
 
-1. Expliquez le rôle du rang et son effet sur le nombre de paramètres entraînés.
-2. Pourquoi un modèle quantifié peut-il réduire les besoins en mémoire ?
-3. Repérez une fuite possible entre partitions et proposez un découpage par incident.
-4. Quelles licences et quelles métriques vérifieriez-vous avant une diffusion ?
+```bash
+python3 -c 'import json; d=json.load(open("/tmp/ops-assist-alerts.json")); print({k: len(v) for k,v in d.items()}); print(sorted({x["label"] for x in d["test"]}))'
+```
 
-## Pour aller plus loin
+**Ce que vous devez voir** :
 
-Comparez LoRA et QLoRA sur un GPU avec des données et modèles autorisés.
-Documentez les versions, la licence, le coût et les limites du jeu de test.
-Lisez la [décision sur le fine-tuning](../../docs/decisions/0002-no-fine-tuning.md).
-Le parcours de génération et d'inspection ci-dessus reste entièrement hors ligne.
+```text
+{'train': 21, 'test': 7}
+['cache_misses', 'disk_usage', 'http_errors', 'latency', 'tls_failures']
+```
 
-## Parcours facultatif sur GPU : le carnet
+Il y a **21 exemples d'entraînement**, **7 exemples de test** et **5 classes**. Pour comprendre d'où viennent ces chiffres, affichez le script générateur et le fichier source :
 
-Le carnet `ateliers/24-lora/lora_alert_classifier.ipynb` s'ouvre dans un environnement GPU gratuit en ligne, par exemple Google Colab avec un GPU T4. Il installe des versions épinglées de `transformers`, `peft`, `datasets` et `accelerate`. Il récupère ensuite ce dépôt pour utiliser `make_dataset.py`, puis affine `distilbert-base-uncased` avec LoRA (rang 8, couches d'attention `q_lin` et `v_lin`). Il affiche la part de paramètres entraînables et la précision obtenue sur le jeu de test.
+```bash
+cat ateliers/24-lora/alerts.json
+cat ateliers/24-lora/make_dataset.py
+```
 
-Une dernière cellule, facultative, compare ce résultat à un modèle généraliste interrogé sans entraînement via LiteLLM. Elle utilise votre clé de fournisseur, lue dans les secrets de l'environnement et jamais écrite dans le carnet.
+**Ce que vous devez voir** : les 7 alertes fictives de `alerts.json` (totalement séparées des incidents d'évaluation d'`ops-assist`), et dans `make_dataset.py`, les 3 gabarits de phrases `TRAIN_TEMPLATES` ($7 \times 3 = 21$ exemples dans `train`) et l'unique gabarit `TEST_TEMPLATE` ($7 \times 1 = 7$ exemples dans `test`).
 
-Notez les deux scores obtenus. Le jeu de test reformule les mêmes alertes que l'entraînement : ces chiffres illustrent la méthode, ils ne mesurent pas la généralisation à des incidents inconnus.
+## Étape 3 — Vérifier le jeu et repérer la fuite entre partitions
 
-Ce carnet télécharge des paquets et un modèle : il n'appartient pas au parcours hors ligne. Les tests du dépôt vérifient seulement qu'il est valide, que ses sorties sont vides, que ses versions sont épinglées et qu'il ne contient aucune clé.
+Lancez les tests unitaires du jeu de données :
+
+```bash
+OPS_ASSIST_TEST_ASYNC_TICK=1 uv run pytest -q tests/test_lora_dataset.py
+```
+
+**Ce que vous devez voir** :
+
+```text
+...                                                                      [100%]
+3 passed in …s
+```
+
+Ces trois tests vérifient que la génération est déterministe, qu'aucun service des incidents d'évaluation d'`ops-assist` n'y apparaît, et qu'aucune phrase exacte de `train` ne se retrouve dans `test`.
+
+Mais regardez de plus près `make_dataset.py` : **pourquoi ce découpage contient-il quand même une fuite d'information (*data leakage*) ?**
+
+- Pour chacune des 7 alertes de `alerts.json`, le même nom d'alerte (`HttpErrorsHigh`), le même service (`atlas-gateway`) et le même résumé (`Request failures exceed the normal threshold.`) sont utilisés à la fois dans `train` et dans `test`, simplement habillés avec un gabarit de phrase différent.
+- Un modèle évalué sur ce jeu `test` prouve seulement qu'il reconnaît une **reformulation** des mêmes alertes, pas qu'il sait généraliser à un nouvel incident ou à un nouveau service inconnu.
+
+## Étape 4 — Modifier un gabarit dans `make_dataset.py` et observer l'effet
+
+Vérifions comment `make_dataset.py` construit la partition d'entraînement. Ouvrez `ateliers/24-lora/make_dataset.py` dans votre éditeur de texte. Dans `TRAIN_TEMPLATES` (lignes 15 à 19), ajoutez un quatrième gabarit de phrase :
+
+```python
+TRAIN_TEMPLATES = (
+    "Alert {name} on {service}: {summary}",
+    "Service {service} reports {name}. Details: {summary}",
+    "Observation for {service}: {name}; {summary}",
+    "[{service}] {name} - {summary}",
+)
+```
+
+Enregistrez le fichier, régénérez `/tmp/ops-assist-alerts.json`, puis recomptez les exemples :
+
+```bash
+python3 ateliers/24-lora/make_dataset.py > /tmp/ops-assist-alerts.json
+python3 -c 'import json; d=json.load(open("/tmp/ops-assist-alerts.json")); print({k: len(v) for k,v in d.items()}); print(sorted({x["label"] for x in d["test"]}))'
+```
+
+**Ce que vous devez voir** : le compteur `'train'` passe de `21` à `28` ($7 \times 4$), tandis que `'test'` reste à `7`.
+
+Remettez `ateliers/24-lora/make_dataset.py` dans son état d'origine et régénérez le fichier de départ :
+
+```bash
+git restore ateliers/24-lora/make_dataset.py
+python3 ateliers/24-lora/make_dataset.py > /tmp/ops-assist-alerts.json
+```
+
+Relancez `OPS_ASSIST_TEST_ASYNC_TICK=1 uv run pytest -q tests/test_lora_dataset.py` : les 3 tests passent à nouveau.
+
+## Étape 5 — Concevoir un protocole d'évaluation sans fuite
+
+Avant d'entraîner un adaptateur LoRA en vrai, posez par écrit les quatre règles d'une expérience honnête :
+
+1. **Découper par incident ou par service entier** : réservez des incidents et des services complets au jeu de test, pour qu'aucun résumé ni nom de service du test n'ait été vu pendant l'entraînement.
+2. **Choisir une métrique par classe** : sur 5 classes qui peuvent être déséquilibrées, la précision globale (*accuracy*) ne suffit pas ; mesurez la précision, le rappel ou le score F1 classe par classe, et examinez la matrice des erreurs.
+3. **Comparer sur le même jeu de test à un modèle sans entraînement (*zéro-shot*)** : interrogez d'abord un modèle généraliste sans fine-tuning (en passant par LiteLLM pour garder le fournisseur configurable) sur exactement le même jeu de test avant de conclure qu'un entraînement LoRA vaut son coût de maintenance.
+4. **Documenter la décision** : lisez la [décision sur le fine-tuning](../../docs/decisions/0002-no-fine-tuning.md) du projet `ops-assist`, qui explique pourquoi l'agent privilégie prompts, outils et RAG tant qu'un besoin mesuré ne justifie pas d'entraîner et maintenir un modèle.
+
+## Vérifier que vous avez réussi
+
+- [ ] `/tmp/ops-assist-alerts.json` contient 21 exemples dans `train`, 7 dans `test`, et 5 classes.
+- [ ] `OPS_ASSIST_TEST_ASYNC_TICK=1 uv run pytest -q tests/test_lora_dataset.py` affiche `3 passed`.
+- [ ] Vous savez expliquer le rôle du rang dans LoRA, l'intérêt mémoire de la quantification dans QLoRA, et pourquoi ce petit jeu mesure la reformulation plutôt que la généralisation.
+- [ ] Vous avez modifié `make_dataset.py`, observé le passage à 28 exemples d'entraînement, puis restauré le fichier.
+- [ ] `git status` n'affiche plus aucun fichier modifié.
+
+## Si ça ne marche pas
+
+| Ce que vous voyez | Que faire |
+|---|---|
+| `FileNotFoundError: ... /tmp/ops-assist-alerts.json` | Lancez d'abord la première commande de l'étape 1 pour générer le fichier |
+| `AssertionError: assert 28 == 21` dans `test_lora_dataset.py` | Restaurez `make_dataset.py` avec `git restore ateliers/24-lora/make_dataset.py` |
+| `SyntaxError` dans `make_dataset.py` | Vérifiez les virgules et guillemets, ou lancez `git restore ateliers/24-lora/make_dataset.py` |
+
+## Pour aller plus loin : parcours sur GPU avec le carnet Jupyter (facultatif)
+
+Le carnet `ateliers/24-lora/lora_alert_classifier.ipynb` permet d'exécuter un vrai entraînement LoRA dans un environnement GPU gratuit en ligne, par exemple Google Colab avec un GPU T4 (ce carnet télécharge des paquets et un modèle, il nécessite donc le réseau) :
+
+1. Ouvrez `ateliers/24-lora/lora_alert_classifier.ipynb` dans Google Colab et activez l'exécution sur GPU T4.
+2. Les premières cellules installent des versions épinglées de `transformers`, `peft`, `datasets` et `accelerate`, récupèrent ce dépôt pour appeler `make_dataset.py`, puis affinent le modèle `distilbert-base-uncased` avec LoRA (rang `8`, appliqué aux couches d'attention `q_lin` et `v_lin`).
+3. Observez la très faible proportion de paramètres entraînables affichée par `peft` et notez la précision obtenue sur le jeu de test.
+4. Une dernière cellule facultative compare ce score à un modèle généraliste interrogé en zéro-shot via LiteLLM : elle lit votre clé d'API dans les secrets de l'environnement Colab, sans jamais l'écrire dans le carnet.
+
+Gardez un œil critique sur les deux scores obtenus : comme le jeu de test reformule les mêmes alertes que l'entraînement, ces chiffres illustrent la mécanique de LoRA mais ne mesurent pas la généralisation à des incidents inconnus. Hors ligne, les tests du dépôt (`uv run pytest -q tests/test_lora_notebook.py`) vérifient que le carnet est valide, que ses sorties sont vides, que ses versions sont épinglées et qu'il ne contient aucun secret.
+
+## À retenir
+
+- **LoRA et QLoRA réduisent le coût d'adaptation** : LoRA n'entraîne que des matrices de faible rang sans modifier les poids de base, et QLoRA y ajoute la quantification du modèle de base pour économiser la mémoire GPU.
+- **Attention aux fuites d'évaluation** : si les mêmes alertes ou incidents apparaissent sous des formulations différentes dans `train` et `test`, le score mesure la mémorisation et non la généralisation ; découpez toujours par incident entier.
+- **Comparer et vérifier avant de diffuser** : comparez toujours LoRA à une approche zéro-shot configurable sur le même test, vérifiez les effets d'un éventuel *merge*, et contrôlez les licences du modèle et des données.
